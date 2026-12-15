@@ -212,11 +212,10 @@
             </button>
 
             <div id="transfer-wrap" class="transfer-wrap hidden">
-              <button id="btn-transfer-owner" class="btn btn-ghost" type="button" title="Transfer board ownership to another online user">
+              <button id="btn-transfer-owner" class="btn btn-ghost btn-icon" type="button" title="Change owner" aria-label="Change owner">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <path d="M2 18h20l-2-10-5 4-3-6-3 6-5-4-2 10z" />
                 </svg>
-                <span class="btn-label">Change owner</span>
               </button>
               <div id="transfer-popover" class="transfer-popover hidden" role="dialog" aria-label="Transfer ownership">
                 <div class="presence-popover-title">Transfer ownership to...</div>
@@ -224,7 +223,7 @@
               </div>
             </div>
 
-            <button id="btn-clear-board" class="btn btn-ghost btn-danger-ghost hidden" type="button" title="Remove all cards from the board">
+            <button id="btn-clear-board" class="btn btn-ghost btn-icon btn-danger-ghost hidden" type="button" title="Clear board" aria-label="Clear board">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6" />
                 <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
@@ -232,15 +231,14 @@
                 <path d="M14 11v6" />
                 <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
               </svg>
-              <span class="btn-label">Clear board</span>
             </button>
 
-            <button id="btn-export" class="btn btn-ghost" type="button" title="Copy board summary as Markdown">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+            <button id="btn-export" class="btn btn-ghost btn-icon" type="button" title="Copy markdown" aria-label="Copy markdown">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
               </svg>
-              <span class="btn-label">Copy markdown</span>
             </button>
           </div>
         </header>
