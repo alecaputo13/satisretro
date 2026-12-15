@@ -38,6 +38,8 @@ let localVolume = 0.35;
 let autoplayBlocked = false;
 let activeAudioStationId = null;
 let triedFallbackStream = false;
+let audioFadeFrameId = null;
+const FADE_DURATION_MS = 450;
 const radioAudio = new Audio();
 radioAudio.preload = 'none';
 
@@ -129,13 +131,72 @@ function getStationById(id) {
   return RADIO_STATIONS.find((s) => s.id === id) || null;
 }
 
-function stopAudioPlayback() {
-  activeAudioStationId = null;
-  autoplayBlocked = false;
-  triedFallbackStream = false;
-  radioAudio.pause();
-  radioAudio.removeAttribute('src');
-  radioAudio.load();
+function cancelAudioFade() {
+  if (audioFadeFrameId !== null) {
+    cancelAnimationFrame(audioFadeFrameId);
+    audioFadeFrameId = null;
+  }
+}
+
+function fadeAudioTo(targetVol, durationMs = FADE_DURATION_MS, onComplete = null) {
+  cancelAudioFade();
+  const clampedTarget = Math.min(1, Math.max(0, targetVol));
+  const startVol = radioAudio.volume;
+  if (Math.abs(startVol - clampedTarget) < 0.005 || durationMs <= 0) {
+    radioAudio.volume = clampedTarget;
+    if (onComplete) onComplete();
+    return;
+  }
+
+  const startTime = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - startTime) / durationMs);
+    // Smooth ease-out curve
+    const eased = 1 - (1 - t) * (1 - t);
+    radioAudio.volume = startVol + (clampedTarget - startVol) * eased;
+    if (t < 1) {
+      audioFadeFrameId = requestAnimationFrame(step);
+    } else {
+      audioFadeFrameId = null;
+      radioAudio.volume = clampedTarget;
+      if (onComplete) onComplete();
+    }
+  };
+  audioFadeFrameId = requestAnimationFrame(step);
+}
+
+function playWithFadeIn() {
+  cancelAudioFade();
+  radioAudio.volume = 0;
+  return radioAudio.play().then(() => {
+    autoplayBlocked = false;
+    fadeAudioTo(localMuted ? 0 : localVolume, FADE_DURATION_MS);
+    updateMusicUI();
+  });
+}
+
+function stopAudioPlayback({ immediate = false } = {}) {
+  const clearStream = () => {
+    activeAudioStationId = null;
+    autoplayBlocked = false;
+    triedFallbackStream = false;
+    radioAudio.pause();
+    radioAudio.removeAttribute('src');
+    radioAudio.load();
+  };
+
+  if (immediate || radioAudio.paused || radioAudio.volume <= 0.005) {
+    cancelAudioFade();
+    clearStream();
+  } else {
+    activeAudioStationId = null;
+    fadeAudioTo(0, FADE_DURATION_MS, () => {
+      // Only clear if a new station wasn't started during the fade-out
+      if (activeAudioStationId === null) {
+        clearStream();
+      }
+    });
+  }
 }
 
 function syncAudioPlayback() {
@@ -153,32 +214,39 @@ function syncAudioPlayback() {
     return;
   }
 
-  radioAudio.volume = localMuted ? 0 : localVolume;
-
-  if (activeAudioStationId !== targetId) {
+  const startStation = () => {
     activeAudioStationId = targetId;
     triedFallbackStream = false;
     autoplayBlocked = false;
     radioAudio.src = station.url;
     if (!localMuted) {
-      radioAudio
-        .play()
-        .then(() => {
-          autoplayBlocked = false;
-          updateMusicUI();
-        })
-        .catch(() => {
-          autoplayBlocked = true;
-          updateMusicUI();
-        });
+      playWithFadeIn().catch(() => {
+        autoplayBlocked = true;
+        updateMusicUI();
+      });
+    }
+  };
+
+  if (activeAudioStationId !== targetId) {
+    if (!radioAudio.paused && radioAudio.volume > 0.005) {
+      activeAudioStationId = targetId;
+      fadeAudioTo(0, 300, () => {
+        if (state?.music?.stationId === targetId) {
+          startStation();
+        }
+      });
+    } else {
+      startStation();
     }
   } else if (!localMuted && radioAudio.paused && !autoplayBlocked) {
-    radioAudio.play().catch(() => {
+    playWithFadeIn().catch(() => {
       autoplayBlocked = true;
       updateMusicUI();
     });
   } else if (localMuted && !radioAudio.paused) {
-    radioAudio.pause();
+    fadeAudioTo(0, FADE_DURATION_MS, () => {
+      if (localMuted) radioAudio.pause();
+    });
   }
 }
 
@@ -189,7 +257,7 @@ radioAudio.addEventListener('error', () => {
     triedFallbackStream = true;
     radioAudio.src = station.fallbackUrl;
     if (!localMuted) {
-      radioAudio.play().catch(() => {
+      playWithFadeIn().catch(() => {
         autoplayBlocked = true;
         updateMusicUI();
       });
@@ -1270,23 +1338,27 @@ document.addEventListener('click', () => {
   }
 });
 
-// Music controls: click toggles mute/unmute when playing; hover shows genre & volume popover
+// Music controls: click toggles mute/unmute with smooth fade; hover shows genre & volume popover
 btnMusic.addEventListener('click', (e) => {
   e.stopPropagation();
   if (!state?.music?.stationId) return;
   if (autoplayBlocked) {
     autoplayBlocked = false;
     localMuted = false;
-    radioAudio.volume = localVolume;
-    radioAudio.play().catch(() => {});
+    playWithFadeIn().catch(() => {
+      autoplayBlocked = true;
+      updateMusicUI();
+    });
   } else {
     localMuted = !localMuted;
     if (localMuted) {
-      radioAudio.pause();
+      fadeAudioTo(0, FADE_DURATION_MS, () => {
+        if (localMuted) radioAudio.pause();
+      });
     } else {
-      radioAudio.volume = localVolume;
-      radioAudio.play().catch(() => {
+      playWithFadeIn().catch(() => {
         autoplayBlocked = true;
+        updateMusicUI();
       });
     }
   }
@@ -1296,11 +1368,13 @@ btnMusic.addEventListener('click', (e) => {
 musicPopover.addEventListener('click', (e) => e.stopPropagation());
 
 musicVolumeInput.addEventListener('input', () => {
+  cancelAudioFade();
   localVolume = Number(musicVolumeInput.value) / 100;
   musicVolumePct.textContent = `${Math.round(localVolume * 100)}%`;
   if (localVolume > 0 && localMuted) {
     localMuted = false;
     if (state?.music?.stationId) {
+      radioAudio.volume = localVolume;
       radioAudio.play().catch(() => {});
     }
   } else if (localVolume === 0) {
