@@ -2,29 +2,91 @@ import { joinRoom } from 'trystero';
 
 const APP_ID = 'satisretro-webrtc-v1';
 
-export function createRoomSync(roomId, { getState, onRemoteState, onPeersChange, onStatusChange }) {
-  const peers = new Set();
+export function createRoomSync(
+  roomId,
+  { getState, getSelfProfile, onRemoteState, onPeersChange, onStatusChange }
+) {
+  const tabId = Math.random().toString(36).slice(2, 10);
+  const webrtcPeers = new Map(); // peerId -> { clientId, name }
+  const tabPeers = new Map(); // tabId -> { clientId, name }
   let room = null;
   let syncAction = null;
+  let presenceAction = null;
   let broadcastChannel = null;
   let closed = false;
 
   const notifyPeers = () => {
-    onPeersChange(peers.size);
+    const list = [];
+    const seenClientIds = new Set();
+
+    for (const info of webrtcPeers.values()) {
+      list.push(info);
+      if (info.clientId) seenClientIds.add(info.clientId);
+    }
+    for (const info of tabPeers.values()) {
+      // Avoid duplicating a peer already connected via WebRTC
+      if (!info.clientId || !seenClientIds.has(info.clientId)) {
+        list.push(info);
+      }
+    }
+    onPeersChange(list);
   };
 
-  // Same-browser tab sync via BroadcastChannel (instant, even offline)
+  const handleBeforeUnload = () => {
+    if (broadcastChannel) {
+      try {
+        broadcastChannel.postMessage({ type: 'bye', tabId });
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  // Same-browser tab sync via BroadcastChannel
   if (typeof BroadcastChannel !== 'undefined') {
     broadcastChannel = new BroadcastChannel(`satisretro:${roomId}`);
     broadcastChannel.onmessage = (event) => {
-      if (closed || !event.data) return;
-      if (event.data.type === 'state' && event.data.payload) {
-        onRemoteState(event.data.payload);
-      } else if (event.data.type === 'hello') {
-        broadcastChannel.postMessage({ type: 'state', payload: getState() });
+      if (closed || !event.data || event.data.tabId === tabId) return;
+      const { type, payload, profile, tabId: senderTabId } = event.data;
+      if (type === 'state' && payload) {
+        onRemoteState(payload);
+      } else if (type === 'hello') {
+        if (profile) {
+          tabPeers.set(senderTabId, {
+            clientId: profile.clientId || null,
+            name: profile.name || 'Joining...',
+          });
+          notifyPeers();
+        }
+        broadcastChannel.postMessage({
+          type: 'welcome',
+          tabId,
+          payload: getState(),
+          profile: getSelfProfile(),
+        });
+      } else if (type === 'welcome') {
+        if (payload) onRemoteState(payload);
+        if (profile) {
+          tabPeers.set(senderTabId, {
+            clientId: profile.clientId || null,
+            name: profile.name || 'Joining...',
+          });
+          notifyPeers();
+        }
+      } else if (type === 'profile' && profile) {
+        tabPeers.set(senderTabId, {
+          clientId: profile.clientId || null,
+          name: profile.name || 'Joining...',
+        });
+        notifyPeers();
+      } else if (type === 'bye') {
+        if (tabPeers.delete(senderTabId)) {
+          notifyPeers();
+        }
       }
     };
-    broadcastChannel.postMessage({ type: 'hello' });
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    broadcastChannel.postMessage({ type: 'hello', tabId, profile: getSelfProfile() });
   }
 
   // Cross-device P2P WebRTC sync via Trystero (Nostr relays for signaling)
@@ -32,6 +94,7 @@ export function createRoomSync(roomId, { getState, onRemoteState, onPeersChange,
     onStatusChange('connecting');
     room = joinRoom({ appId: APP_ID }, roomId);
     syncAction = room.makeAction('board-sync');
+    presenceAction = room.makeAction('presence');
 
     room.ready
       .then(() => {
@@ -46,17 +109,29 @@ export function createRoomSync(roomId, { getState, onRemoteState, onPeersChange,
       onRemoteState(remoteState);
     });
 
+    presenceAction.onMessage((profile, { peerId }) => {
+      if (closed || !profile) return;
+      webrtcPeers.set(peerId, {
+        clientId: profile.clientId || null,
+        name: (profile.name || '').trim() || 'Joining...',
+      });
+      notifyPeers();
+    });
+
     room.onPeerJoin(({ peerId }) => {
       if (closed) return;
-      peers.add(peerId);
+      if (!webrtcPeers.has(peerId)) {
+        webrtcPeers.set(peerId, { clientId: null, name: 'Joining...' });
+      }
       notifyPeers();
-      // Share our full state with the newly joined peer
+      // Share our full state and profile with the newly joined peer
       syncAction.send(getState(), { target: peerId }).catch(() => {});
+      presenceAction.send(getSelfProfile(), { target: peerId }).catch(() => {});
     });
 
     room.onPeerLeave(({ peerId }) => {
       if (closed) return;
-      peers.delete(peerId);
+      webrtcPeers.delete(peerId);
       notifyPeers();
     });
 
@@ -74,19 +149,36 @@ export function createRoomSync(roomId, { getState, onRemoteState, onPeersChange,
     if (closed) return;
     if (broadcastChannel) {
       try {
-        broadcastChannel.postMessage({ type: 'state', payload: state });
+        broadcastChannel.postMessage({ type: 'state', tabId, payload: state });
       } catch {
         // ignore
       }
     }
-    if (syncAction && peers.size > 0) {
+    if (syncAction && webrtcPeers.size > 0) {
       syncAction.send(state).catch(() => {});
+    }
+  }
+
+  function broadcastProfile(profile) {
+    if (closed) return;
+    if (broadcastChannel) {
+      try {
+        broadcastChannel.postMessage({ type: 'profile', tabId, profile });
+      } catch {
+        // ignore
+      }
+    }
+    if (presenceAction && webrtcPeers.size > 0) {
+      presenceAction.send(profile).catch(() => {});
     }
   }
 
   async function destroy() {
     closed = true;
-    peers.clear();
+    window.removeEventListener('beforeunload', handleBeforeUnload);
+    handleBeforeUnload();
+    webrtcPeers.clear();
+    tabPeers.clear();
     if (broadcastChannel) {
       broadcastChannel.close();
       broadcastChannel = null;
@@ -103,6 +195,7 @@ export function createRoomSync(roomId, { getState, onRemoteState, onPeersChange,
 
   return {
     broadcastState,
+    broadcastProfile,
     destroy,
   };
 }

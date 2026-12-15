@@ -7,6 +7,7 @@ import {
   getOrCreateClientId,
   getSavedAuthorName,
   hasVoted,
+  isOwner,
   loadBoardState,
   mergeBoardState,
   saveAuthorName,
@@ -18,7 +19,7 @@ const clientId = getOrCreateClientId();
 let roomId = '';
 let state = null;
 let roomSync = null;
-let peerCount = 0;
+let remotePeers = []; // [{ clientId, name }]
 let connectionStatus = 'connecting';
 let sortByVotes = false;
 let editingCardId = null;
@@ -31,6 +32,8 @@ const titleInput = document.getElementById('board-title');
 const authorInput = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
 const presenceText = document.getElementById('presence-text');
+const presenceListEl = document.getElementById('presence-list');
+const blurStatusBadge = document.getElementById('blur-status-badge');
 const btnBlur = document.getElementById('btn-blur');
 const btnSort = document.getElementById('btn-sort');
 const btnExport = document.getElementById('btn-export');
@@ -39,6 +42,12 @@ const btnShare = document.getElementById('btn-share');
 const btnTheme = document.getElementById('btn-theme');
 const toastEl = document.getElementById('toast');
 
+// Name modal refs
+const nameModal = document.getElementById('name-modal');
+const nameModalDesc = document.getElementById('name-modal-desc');
+const nameModalForm = document.getElementById('name-modal-form');
+const nameModalInput = document.getElementById('name-modal-input');
+
 function showToast(message) {
   toastEl.textContent = message;
   toastEl.classList.add('show');
@@ -46,6 +55,30 @@ function showToast(message) {
   toastTimer = setTimeout(() => {
     toastEl.classList.remove('show');
   }, 2400);
+}
+
+function getCurrentUserName() {
+  return authorInput.value.trim() || getSavedAuthorName();
+}
+
+function getSelfProfile() {
+  return {
+    clientId,
+    name: getCurrentUserName() || 'Joining...',
+  };
+}
+
+function openNameModal(isCreator = false) {
+  nameModalDesc.textContent = isCreator
+    ? 'Enter your name to create this retro board. You will be the board owner.'
+    : 'Enter your name to join this retro board so teammates can see who is online.';
+  nameModalInput.value = getSavedAuthorName();
+  nameModal.classList.remove('hidden');
+  requestAnimationFrame(() => nameModalInput.focus());
+}
+
+function closeNameModal() {
+  nameModal.classList.add('hidden');
 }
 
 function getRoomIdFromHash() {
@@ -65,18 +98,67 @@ function setRoomHash(id, push = false) {
   }
 }
 
+function renderPresenceList() {
+  const ownerId = state?.owner?.id || null;
+  const selfName = getCurrentUserName() || 'Setting name...';
+
+  const users = [
+    {
+      name: selfName,
+      isSelf: true,
+      isOwner: Boolean(ownerId && ownerId === clientId),
+    },
+    ...remotePeers.map((p) => ({
+      name: p.name || 'Joining...',
+      isSelf: false,
+      isOwner: Boolean(ownerId && p.clientId && p.clientId === ownerId),
+    })),
+  ];
+
+  presenceListEl.innerHTML = '';
+  for (const user of users) {
+    const li = document.createElement('li');
+    li.className = 'presence-item';
+
+    const dot = document.createElement('span');
+    dot.className = 'presence-item-dot';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'presence-item-name';
+    nameSpan.textContent = user.name;
+
+    li.append(dot, nameSpan);
+
+    if (user.isSelf) {
+      const tag = document.createElement('span');
+      tag.className = 'presence-tag';
+      tag.textContent = 'you';
+      li.appendChild(tag);
+    }
+    if (user.isOwner) {
+      const ownerTag = document.createElement('span');
+      ownerTag.className = 'presence-tag owner';
+      ownerTag.textContent = 'owner';
+      li.appendChild(ownerTag);
+    }
+
+    presenceListEl.appendChild(li);
+  }
+}
+
 function updatePresenceUI() {
   statusDot.className = `status-dot ${connectionStatus}`;
-  const totalOnline = peerCount + 1;
+  const totalOnline = remotePeers.length + 1;
   if (connectionStatus === 'offline') {
     presenceText.textContent = 'Offline (local only)';
-  } else if (connectionStatus === 'connecting' && peerCount === 0) {
+  } else if (connectionStatus === 'connecting' && remotePeers.length === 0) {
     presenceText.textContent = 'Connecting...';
   } else if (totalOnline === 1) {
     presenceText.textContent = '1 online · Share link';
   } else {
     presenceText.textContent = `${totalOnline} online`;
   }
+  renderPresenceList();
 }
 
 function commitLocalChange(mutator) {
@@ -96,27 +178,34 @@ function handleRemoteState(remoteState) {
     state = merged;
     saveBoardState(roomId, state);
     render();
+    renderPresenceList();
   }
 }
 
-async function joinBoard(nextRoomId) {
+async function joinBoard(nextRoomId, { isCreator = false } = {}) {
   if (roomSync) {
     await roomSync.destroy();
     roomSync = null;
   }
   roomId = nextRoomId;
   editingCardId = null;
-  peerCount = 0;
+  remotePeers = [];
   connectionStatus = 'connecting';
-  state = loadBoardState(roomId);
+  state = loadBoardState(roomId, isCreator ? clientId : null);
+  saveBoardState(roomId, state);
   render();
   updatePresenceUI();
 
+  if (!getCurrentUserName()) {
+    openNameModal(isCreator);
+  }
+
   roomSync = createRoomSync(roomId, {
     getState: () => state,
+    getSelfProfile,
     onRemoteState: handleRemoteState,
-    onPeersChange: (count) => {
-      peerCount = count;
+    onPeersChange: (peersList) => {
+      remotePeers = peersList;
       updatePresenceUI();
     },
     onStatusChange: (status) => {
@@ -129,6 +218,12 @@ async function joinBoard(nextRoomId) {
 function addCard(columnId, text) {
   const trimmed = text.trim();
   if (!trimmed) return;
+  const authorName = getCurrentUserName();
+  if (!authorName) {
+    openNameModal(isOwner(state, clientId));
+    return;
+  }
+
   const now = Date.now();
   const id = crypto.randomUUID ? crypto.randomUUID() : `${now}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -138,7 +233,7 @@ function addCard(columnId, text) {
       column: columnId,
       text: trimmed,
       authorId: clientId,
-      authorName: authorInput.value.trim(),
+      authorName,
       createdAt: now,
       updatedAt: now,
       deleted: false,
@@ -242,7 +337,6 @@ function buildColumnsSkeleton() {
       }
     });
 
-    // Drag & drop targets on column
     section.addEventListener('dragover', (e) => {
       if (!draggedCardId) return;
       e.preventDefault();
@@ -271,16 +365,17 @@ function buildColumnsSkeleton() {
 function createCardElement(card) {
   const el = document.createElement('article');
   const isOwn = card.authorId === clientId;
+  // Even the owner cannot see other people's cards while blurMode is enabled
   const isBlurred = Boolean(state.blurMode?.value) && !isOwn;
   const votes = countVotes(card);
   const voted = hasVoted(card, clientId);
 
   el.className = `card${isBlurred ? ' blurred' : ''}`;
-  el.draggable = editingCardId !== card.id;
+  el.draggable = editingCardId !== card.id && !isBlurred;
   el.dataset.cardId = card.id;
 
   el.addEventListener('dragstart', (e) => {
-    if (editingCardId === card.id) {
+    if (editingCardId === card.id || isBlurred) {
       e.preventDefault();
       return;
     }
@@ -296,7 +391,7 @@ function createCardElement(card) {
     document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
   });
 
-  if (editingCardId === card.id) {
+  if (editingCardId === card.id && !isBlurred) {
     const textarea = document.createElement('textarea');
     textarea.className = 'card-edit-textarea';
     textarea.value = card.text;
@@ -368,36 +463,42 @@ function createCardElement(card) {
   `;
   voteBtn.addEventListener('click', () => toggleVote(card.id));
 
-  const editBtn = document.createElement('button');
-  editBtn.type = 'button';
-  editBtn.className = 'card-btn';
-  editBtn.title = 'Edit card';
-  editBtn.innerHTML = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-    </svg>
-  `;
-  editBtn.addEventListener('click', () => {
-    editingCardId = card.id;
-    render();
-  });
+  controls.appendChild(voteBtn);
 
-  const delBtn = document.createElement('button');
-  delBtn.type = 'button';
-  delBtn.className = 'card-btn delete-btn';
-  delBtn.title = 'Delete card';
-  delBtn.innerHTML = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-      <polyline points="3 6 5 6 21 6"></polyline>
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-      <path d="M10 11v6"></path>
-      <path d="M14 11v6"></path>
-    </svg>
-  `;
-  delBtn.addEventListener('click', () => deleteCard(card.id));
+  // Hide edit/delete on blurred cards so nobody (including owner) can peek via edit
+  if (!isBlurred) {
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'card-btn';
+    editBtn.title = 'Edit card';
+    editBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+      </svg>
+    `;
+    editBtn.addEventListener('click', () => {
+      editingCardId = card.id;
+      render();
+    });
 
-  controls.append(voteBtn, editBtn, delBtn);
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'card-btn delete-btn';
+    delBtn.title = 'Delete card';
+    delBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+        <path d="M10 11v6"></path>
+        <path d="M14 11v6"></path>
+      </svg>
+    `;
+    delBtn.addEventListener('click', () => deleteCard(card.id));
+
+    controls.append(editBtn, delBtn);
+  }
+
   footer.append(author, controls);
   el.append(body, footer);
   return el;
@@ -406,16 +507,22 @@ function createCardElement(card) {
 function render() {
   if (!state) return;
 
-  // Sync title input if not focused
   if (document.activeElement !== titleInput) {
     titleInput.value = state.title?.value || 'Team Retro';
   }
   document.title = `${state.title?.value || 'Team Retro'} — SatisRetro`;
 
-  // Sync blur & sort button states
+  const userIsOwner = isOwner(state, clientId);
   const blurActive = Boolean(state.blurMode?.value);
+
+  // Only the board owner can toggle blur mode
+  btnBlur.classList.toggle('hidden', !userIsOwner);
   btnBlur.classList.toggle('active', blurActive);
   btnBlur.querySelector('.btn-label').textContent = blurActive ? 'Reveal all' : 'Hide others';
+
+  // Non-owners see a read-only indicator when cards are hidden
+  blurStatusBadge.classList.toggle('hidden', userIsOwner || !blurActive);
+
   btnSort.classList.toggle('active', sortByVotes);
 
   const allCards = Object.values(state.cards).filter((c) => !c.deleted);
@@ -461,6 +568,23 @@ function applyTheme(theme) {
   localStorage.setItem('satisretro:theme', theme);
 }
 
+// Name modal submission
+nameModalForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = nameModalInput.value.trim();
+  if (!name) {
+    nameModalInput.focus();
+    return;
+  }
+  saveAuthorName(name);
+  authorInput.value = name;
+  closeNameModal();
+  renderPresenceList();
+  if (roomSync) {
+    roomSync.broadcastProfile(getSelfProfile());
+  }
+});
+
 // Wire topbar events
 titleInput.addEventListener('input', () => {
   const value = titleInput.value;
@@ -471,14 +595,37 @@ titleInput.addEventListener('input', () => {
 
 authorInput.value = getSavedAuthorName();
 authorInput.addEventListener('input', () => {
-  saveAuthorName(authorInput.value);
+  const trimmed = authorInput.value.trim();
+  if (trimmed) {
+    saveAuthorName(trimmed);
+    renderPresenceList();
+    if (roomSync) {
+      roomSync.broadcastProfile(getSelfProfile());
+    }
+  }
+});
+
+authorInput.addEventListener('blur', () => {
+  if (!authorInput.value.trim()) {
+    const saved = getSavedAuthorName();
+    if (saved) {
+      authorInput.value = saved;
+    } else {
+      openNameModal(isOwner(state, clientId));
+    }
+  }
 });
 
 btnBlur.addEventListener('click', () => {
+  if (!isOwner(state, clientId)) return;
   commitLocalChange((s) => {
-    s.blurMode = { value: !s.blurMode?.value, updatedAt: Date.now() };
+    s.blurMode = {
+      value: !s.blurMode?.value,
+      updatedAt: Date.now(),
+      by: clientId,
+    };
   });
-  showToast(state.blurMode.value ? "Other people's cards are hidden" : 'All cards revealed');
+  showToast(state.blurMode.value ? "Other people's cards are hidden" : 'All cards revealed for everyone');
 });
 
 btnSort.addEventListener('click', () => {
@@ -488,7 +635,19 @@ btnSort.addEventListener('click', () => {
 });
 
 btnExport.addEventListener('click', async () => {
-  const md = exportBoardToMarkdown(state);
+  const exportState = state.blurMode?.value
+    ? {
+        ...state,
+        cards: Object.fromEntries(
+          Object.entries(state.cards).map(([id, card]) => [
+            id,
+            card.authorId === clientId ? card : { ...card, text: '[Hidden until revealed]' },
+          ])
+        ),
+      }
+    : state;
+
+  const md = exportBoardToMarkdown(exportState);
   try {
     await navigator.clipboard.writeText(md);
     showToast('Markdown summary copied to clipboard');
@@ -507,8 +666,8 @@ btnExport.addEventListener('click', async () => {
 btnNew.addEventListener('click', () => {
   const nextId = generateRoomId();
   setRoomHash(nextId, true);
-  joinBoard(nextId);
-  showToast('Created a fresh retro board');
+  joinBoard(nextId, { isCreator: true });
+  showToast('Created a fresh retro board (you are the owner)');
 });
 
 btnShare.addEventListener('click', async () => {
@@ -529,7 +688,7 @@ btnTheme.addEventListener('click', () => {
 window.addEventListener('hashchange', () => {
   const hashId = getRoomIdFromHash();
   if (hashId && hashId !== roomId) {
-    joinBoard(hashId);
+    joinBoard(hashId, { isCreator: false });
   }
 });
 
@@ -537,6 +696,8 @@ window.addEventListener('hashchange', () => {
 initTheme();
 buildColumnsSkeleton();
 
-const initialRoom = getRoomIdFromHash() || generateRoomId();
+const existingHash = getRoomIdFromHash();
+const isCreator = !existingHash;
+const initialRoom = existingHash || generateRoomId();
 setRoomHash(initialRoom, false);
-joinBoard(initialRoom);
+joinBoard(initialRoom, { isCreator });

@@ -33,7 +33,7 @@ export function getOrCreateClientId() {
 }
 
 export function getSavedAuthorName() {
-  return localStorage.getItem('satisretro:authorName') || '';
+  return (localStorage.getItem('satisretro:authorName') || '').trim();
 }
 
 export function saveAuthorName(name) {
@@ -55,12 +55,23 @@ export function generateRoomId() {
   return `${adj}-${noun}-${rand}`;
 }
 
-export function createEmptyState() {
+export function createEmptyState(ownerId = null) {
   return {
+    owner: ownerId ? { id: ownerId, createdAt: Date.now() } : null,
     title: { value: 'Team Retro', updatedAt: 0 },
-    blurMode: { value: false, updatedAt: 0 },
+    blurMode: { value: false, updatedAt: 0, by: null },
     cards: {},
   };
+}
+
+function mergeOwner(localOwner, remoteOwner) {
+  if (!localOwner?.id && !remoteOwner?.id) return null;
+  if (!localOwner?.id) return { ...remoteOwner };
+  if (!remoteOwner?.id) return { ...localOwner };
+  // Earliest board creator wins deterministically
+  if (remoteOwner.createdAt < localOwner.createdAt) return { ...remoteOwner };
+  if (remoteOwner.createdAt > localOwner.createdAt) return { ...localOwner };
+  return remoteOwner.id < localOwner.id ? { ...remoteOwner } : { ...localOwner };
 }
 
 export function mergeCard(localCard, remoteCard) {
@@ -100,15 +111,25 @@ export function mergeCard(localCard, remoteCard) {
 export function mergeBoardState(local, remote) {
   if (!remote || typeof remote !== 'object') return local;
 
+  const owner = mergeOwner(local.owner, remote.owner);
+
+  // Only accept blurMode updates authored by the board owner
+  let blurMode = { ...(local.blurMode || { value: false, updatedAt: 0, by: null }) };
+  if (
+    remote.blurMode &&
+    remote.blurMode.updatedAt > (blurMode.updatedAt || 0) &&
+    (!owner?.id || !remote.blurMode.by || remote.blurMode.by === owner.id)
+  ) {
+    blurMode = { ...remote.blurMode };
+  }
+
   const next = {
+    owner,
     title:
       remote.title && remote.title.updatedAt > (local.title?.updatedAt || 0)
         ? { ...remote.title }
         : { ...local.title },
-    blurMode:
-      remote.blurMode && remote.blurMode.updatedAt > (local.blurMode?.updatedAt || 0)
-        ? { ...remote.blurMode }
-        : { ...local.blurMode },
+    blurMode,
     cards: {},
   };
 
@@ -122,6 +143,10 @@ export function mergeBoardState(local, remote) {
   }
 
   return next;
+}
+
+export function isOwner(state, clientId) {
+  return Boolean(state?.owner?.id && state.owner.id === clientId);
 }
 
 export function countVotes(card) {
@@ -158,19 +183,19 @@ export function purgeExpiredBoards() {
   }
 }
 
-export function loadBoardState(roomId) {
+export function loadBoardState(roomId, ownerIdIfNew = null) {
   purgeExpiredBoards();
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + roomId);
-    if (!raw) return createEmptyState();
+    if (!raw) return createEmptyState(ownerIdIfNew);
     const parsed = JSON.parse(raw);
     if (!parsed?.state || Date.now() - parsed.savedAt > BOARD_TTL_MS) {
       localStorage.removeItem(STORAGE_PREFIX + roomId);
-      return createEmptyState();
+      return createEmptyState(ownerIdIfNew);
     }
-    return mergeBoardState(createEmptyState(), parsed.state);
+    return mergeBoardState(createEmptyState(null), parsed.state);
   } catch {
-    return createEmptyState();
+    return createEmptyState(ownerIdIfNew);
   }
 }
 
