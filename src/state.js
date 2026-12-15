@@ -28,6 +28,44 @@ export const REACTIONS = [
   { key: 'joy', emoji: '😊', label: 'Joy' },
 ];
 
+export const RADIO_STATIONS = [
+  {
+    id: 'chill',
+    name: 'Chill & Downtempo',
+    subtitle: 'Groove Salad',
+    url: 'https://ice2.somafm.com/groovesalad-128-mp3',
+    fallbackUrl: 'https://ice4.somafm.com/groovesalad-128-mp3',
+  },
+  {
+    id: 'lofi',
+    name: 'Lofi & Chillhop',
+    subtitle: 'Fluid',
+    url: 'https://ice2.somafm.com/fluid-128-mp3',
+    fallbackUrl: 'https://ice4.somafm.com/fluid-128-mp3',
+  },
+  {
+    id: 'jazz',
+    name: 'Nu-Jazz & Lounge',
+    subtitle: 'Sonic Universe',
+    url: 'https://ice2.somafm.com/sonicuniverse-128-mp3',
+    fallbackUrl: 'https://ice4.somafm.com/sonicuniverse-128-mp3',
+  },
+  {
+    id: 'electronic',
+    name: 'Electronic Focus',
+    subtitle: 'DEF CON Radio',
+    url: 'https://ice2.somafm.com/defcon-128-mp3',
+    fallbackUrl: 'https://ice4.somafm.com/defcon-128-mp3',
+  },
+  {
+    id: 'ambient',
+    name: 'Deep Ambient',
+    subtitle: 'Drone Zone',
+    url: 'https://ice2.somafm.com/dronezone-128-mp3',
+    fallbackUrl: 'https://ice4.somafm.com/dronezone-128-mp3',
+  },
+];
+
 const STORAGE_PREFIX = 'satisretro:board:';
 const NAME_PREFIX = 'satisretro:name:';
 const BOARD_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
@@ -103,6 +141,7 @@ export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
     blurMode: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     hideNames: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     timer: { endAt: null, durationSec: 300, autoReveal: true, updatedAt: 0, by: null },
+    music: { stationId: null, updatedAt: 0, by: null },
     cards: {},
   };
 }
@@ -143,6 +182,23 @@ function mergeTimer(localTimer, remoteTimer, ownerId) {
     (!ownerId || !remoteTimer.by || remoteTimer.by === ownerId)
   ) {
     return { ...base, ...remoteTimer };
+  }
+  return base;
+}
+
+function mergeMusic(localMusic, remoteMusic, ownerId) {
+  const base = {
+    stationId: null,
+    updatedAt: 0,
+    by: null,
+    ...(localMusic || {}),
+  };
+  if (
+    remoteMusic &&
+    remoteMusic.updatedAt > (base.updatedAt || 0) &&
+    (!ownerId || !remoteMusic.by || remoteMusic.by === ownerId)
+  ) {
+    return { ...base, ...remoteMusic };
   }
   return base;
 }
@@ -200,6 +256,7 @@ export function mergeBoardState(local, remote) {
     blurMode: mergeOwnerSetting(local.blurMode, remote.blurMode, ownerId),
     hideNames: mergeOwnerSetting(local.hideNames, remote.hideNames, ownerId),
     timer: mergeTimer(local.timer, remote.timer, ownerId),
+    music: mergeMusic(local.music, remote.music, ownerId),
     cards: {},
   };
 

@@ -1,6 +1,7 @@
 import './style.css';
 import {
   COLUMNS,
+  RADIO_STATIONS,
   REACTIONS,
   countReaction,
   exportBoardToMarkdown,
@@ -32,6 +33,14 @@ let isReady = false;
 let timerPopoverOpen = false;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
+let musicPopoverOpen = false;
+let localMuted = false;
+let localVolume = 0.35;
+let autoplayBlocked = false;
+let activeAudioStationId = null;
+let triedFallbackStream = false;
+const radioAudio = new Audio();
+radioAudio.preload = 'none';
 
 // View containers
 const landingScreen = document.getElementById('landing-screen');
@@ -66,6 +75,20 @@ const helpModal = document.getElementById('help-modal');
 const btnHelpClose = document.getElementById('btn-help-close');
 const toastEl = document.getElementById('toast');
 
+// Music refs
+const musicWrap = document.getElementById('music-wrap');
+const musicPill = document.getElementById('music-pill');
+const btnMusic = document.getElementById('btn-music');
+const musicIcon = document.getElementById('music-icon');
+const musicLabel = document.getElementById('music-label');
+const btnMusicMute = document.getElementById('btn-music-mute');
+const musicPopover = document.getElementById('music-popover');
+const musicOwnerSection = document.getElementById('music-owner-section');
+const musicStationsEl = document.getElementById('music-stations');
+const musicVolumeSection = document.getElementById('music-volume-section');
+const musicVolumeInput = document.getElementById('music-volume');
+const musicVolumePct = document.getElementById('music-volume-pct');
+
 // Timer & Ready refs
 const timerWrap = document.getElementById('timer-wrap');
 const btnTimer = document.getElementById('btn-timer');
@@ -95,6 +118,169 @@ function showToast(message) {
 
 function getCurrentUserName() {
   return getSavedBoardName(roomId);
+}
+
+const MUSIC_NOTE_SVG =
+  '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>';
+const EQ_BARS_HTML = '<span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>';
+const VOL_ON_SVG =
+  '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /></svg>';
+const VOL_OFF_SVG =
+  '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></svg>';
+
+function getStationById(id) {
+  return RADIO_STATIONS.find((s) => s.id === id) || null;
+}
+
+function stopAudioPlayback() {
+  activeAudioStationId = null;
+  autoplayBlocked = false;
+  triedFallbackStream = false;
+  radioAudio.pause();
+  radioAudio.removeAttribute('src');
+  radioAudio.load();
+}
+
+function syncAudioPlayback() {
+  const targetId = state?.music?.stationId || null;
+  if (!targetId) {
+    if (activeAudioStationId !== null || !radioAudio.paused) {
+      stopAudioPlayback();
+    }
+    return;
+  }
+
+  const station = getStationById(targetId);
+  if (!station) {
+    stopAudioPlayback();
+    return;
+  }
+
+  radioAudio.volume = localMuted ? 0 : localVolume;
+
+  if (activeAudioStationId !== targetId) {
+    activeAudioStationId = targetId;
+    triedFallbackStream = false;
+    autoplayBlocked = false;
+    radioAudio.src = station.url;
+    if (!localMuted) {
+      radioAudio
+        .play()
+        .then(() => {
+          autoplayBlocked = false;
+          updateMusicUI();
+        })
+        .catch(() => {
+          autoplayBlocked = true;
+          updateMusicUI();
+        });
+    }
+  } else if (!localMuted && radioAudio.paused && !autoplayBlocked) {
+    radioAudio.play().catch(() => {
+      autoplayBlocked = true;
+      updateMusicUI();
+    });
+  } else if (localMuted && !radioAudio.paused) {
+    radioAudio.pause();
+  }
+}
+
+radioAudio.addEventListener('error', () => {
+  if (!activeAudioStationId || triedFallbackStream) return;
+  const station = getStationById(activeAudioStationId);
+  if (station?.fallbackUrl) {
+    triedFallbackStream = true;
+    radioAudio.src = station.fallbackUrl;
+    if (!localMuted) {
+      radioAudio.play().catch(() => {
+        autoplayBlocked = true;
+        updateMusicUI();
+      });
+    }
+  }
+});
+
+function updateMusicUI() {
+  if (!state) {
+    musicWrap.classList.add('hidden');
+    return;
+  }
+
+  const userIsOwner = isOwner(state, clientId);
+  const station = getStationById(state.music?.stationId);
+  const playing = Boolean(station);
+
+  // Owner always sees Music button; participants see it whenever radio is playing
+  musicWrap.classList.toggle('hidden', !userIsOwner && !playing);
+  musicPill.classList.toggle('playing', playing);
+  btnMusicMute.classList.toggle('hidden', !playing);
+
+  if (!playing) {
+    musicIcon.innerHTML = MUSIC_NOTE_SVG;
+    musicLabel.textContent = 'Music';
+    btnMusic.title = 'Choose a background radio genre';
+  } else if (autoplayBlocked) {
+    musicIcon.innerHTML = MUSIC_NOTE_SVG;
+    musicLabel.textContent = 'Tap to listen';
+    btnMusic.title = `Click to start ${station.name} (${station.subtitle})`;
+  } else if (localMuted) {
+    musicIcon.innerHTML = MUSIC_NOTE_SVG;
+    musicLabel.textContent = `${station.name} (muted)`;
+    btnMusic.title = `${station.name} — muted for you`;
+  } else {
+    musicIcon.innerHTML = EQ_BARS_HTML;
+    musicLabel.textContent = station.name;
+    btnMusic.title = `Playing: ${station.name} (${station.subtitle})`;
+  }
+
+  btnMusicMute.innerHTML = localMuted || autoplayBlocked ? VOL_OFF_SVG : VOL_ON_SVG;
+  btnMusicMute.title = localMuted || autoplayBlocked ? 'Unmute for me' : 'Mute for me';
+
+  musicOwnerSection.classList.toggle('hidden', !userIsOwner);
+  musicVolumeSection.classList.toggle('hidden', !playing);
+  musicVolumeInput.value = String(Math.round(localVolume * 100));
+  musicVolumePct.textContent = `${Math.round(localVolume * 100)}%`;
+
+  if (userIsOwner) {
+    musicStationsEl.innerHTML = '';
+    for (const s of RADIO_STATIONS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `music-station-btn${station?.id === s.id ? ' active' : ''}`;
+      btn.innerHTML = `<span>${s.name}</span><span class="music-station-sub">${s.subtitle}</span>`;
+      btn.addEventListener('click', () => {
+        localMuted = false;
+        autoplayBlocked = false;
+        musicPopoverOpen = false;
+        commitLocalChange((st) => {
+          st.music = { stationId: s.id, updatedAt: Date.now(), by: clientId };
+        });
+        syncAudioPlayback();
+        updateMusicUI();
+        showToast(`Playing ${s.name}`);
+      });
+      musicStationsEl.appendChild(btn);
+    }
+
+    if (playing) {
+      const offBtn = document.createElement('button');
+      offBtn.type = 'button';
+      offBtn.className = 'music-station-btn off-btn';
+      offBtn.textContent = 'Turn off music';
+      offBtn.addEventListener('click', () => {
+        musicPopoverOpen = false;
+        commitLocalChange((st) => {
+          st.music = { stationId: null, updatedAt: Date.now(), by: clientId };
+        });
+        syncAudioPlayback();
+        updateMusicUI();
+        showToast('Music turned off');
+      });
+      musicStationsEl.appendChild(offBtn);
+    }
+  }
+
+  musicPopover.classList.toggle('hidden', !musicPopoverOpen || (!userIsOwner && !playing));
 }
 
 function getSelfProfile() {
@@ -269,13 +455,16 @@ async function showLandingScreen() {
   remotePeers = [];
   isReady = false;
   timerPopoverOpen = false;
+  musicPopoverOpen = false;
   lastTimerUpdatedAt = 0;
+  stopAudioPlayback();
   openPickerCardId = null;
   editingCardId = null;
   closeNameModal();
 
   boardView.classList.add('hidden');
   presenceWrap.classList.add('hidden');
+  musicWrap.classList.add('hidden');
   landingScreen.classList.remove('hidden');
   document.title = 'SatisRetro — Ephemeral P2P Team Retro';
 
@@ -394,6 +583,8 @@ function handleRemoteState(remoteState) {
     renderPresenceList();
     updateTimerUI();
     updateReadyUI();
+    syncAudioPlayback();
+    updateMusicUI();
   }
 }
 
@@ -411,7 +602,9 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   editingCardId = null;
   openPickerCardId = null;
   timerPopoverOpen = false;
+  musicPopoverOpen = false;
   isReady = false;
+  stopAudioPlayback();
   remotePeers = [];
   connectionStatus = 'connecting';
   state = loadBoardState(roomId, isCreator ? clientId : null, initialTitle);
@@ -426,6 +619,8 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   updatePresenceUI();
   updateTimerUI();
   updateReadyUI();
+  syncAudioPlayback();
+  updateMusicUI();
 
   if (!boardName) {
     openNameModal(isCreator);
@@ -990,6 +1185,7 @@ function render() {
 
   updateTimerUI();
   updateReadyUI();
+  updateMusicUI();
 
   const allCards = Object.values(state.cards).filter((c) => !c.deleted);
 
@@ -1087,6 +1283,64 @@ document.addEventListener('click', () => {
     timerPopoverOpen = false;
     updateTimerUI();
   }
+  if (musicPopoverOpen) {
+    musicPopoverOpen = false;
+    updateMusicUI();
+  }
+});
+
+// Music controls
+btnMusic.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (autoplayBlocked && state?.music?.stationId) {
+    autoplayBlocked = false;
+    localMuted = false;
+    radioAudio.volume = localVolume;
+    radioAudio.play().catch(() => {});
+    updateMusicUI();
+    return;
+  }
+  musicPopoverOpen = !musicPopoverOpen;
+  updateMusicUI();
+});
+
+btnMusicMute.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (autoplayBlocked) {
+    autoplayBlocked = false;
+    localMuted = false;
+    radioAudio.volume = localVolume;
+    radioAudio.play().catch(() => {});
+  } else {
+    localMuted = !localMuted;
+    if (localMuted) {
+      radioAudio.pause();
+    } else if (state?.music?.stationId) {
+      radioAudio.volume = localVolume;
+      radioAudio.play().catch(() => {
+        autoplayBlocked = true;
+      });
+    }
+  }
+  updateMusicUI();
+});
+
+musicPopover.addEventListener('click', (e) => e.stopPropagation());
+
+musicVolumeInput.addEventListener('input', () => {
+  localVolume = Number(musicVolumeInput.value) / 100;
+  musicVolumePct.textContent = `${Math.round(localVolume * 100)}%`;
+  if (localVolume > 0 && localMuted) {
+    localMuted = false;
+    if (state?.music?.stationId) {
+      radioAudio.play().catch(() => {});
+    }
+  } else if (localVolume === 0) {
+    localMuted = true;
+    radioAudio.pause();
+  }
+  radioAudio.volume = localMuted ? 0 : localVolume;
+  updateMusicUI();
 });
 
 // Timer popover & controls

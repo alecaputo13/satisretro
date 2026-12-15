@@ -226,14 +226,52 @@
       </div>
 
       <footer class="footer">
-        <div id="presence-wrap" class="presence-wrap hidden" tabindex="0">
-          <div id="presence-pill" class="presence-pill">
-            <span id="status-dot" class="status-dot connecting"></span>
-            <span id="presence-text">Connecting...</span>
+        <div class="footer-left">
+          <div id="presence-wrap" class="presence-wrap hidden" tabindex="0">
+            <div id="presence-pill" class="presence-pill">
+              <span id="status-dot" class="status-dot connecting"></span>
+              <span id="presence-text">Connecting...</span>
+            </div>
+            <div id="presence-popover" class="presence-popover" role="tooltip">
+              <div class="presence-popover-title">Online users</div>
+              <ul id="presence-list" class="presence-list"></ul>
+            </div>
           </div>
-          <div id="presence-popover" class="presence-popover" role="tooltip">
-            <div class="presence-popover-title">Online users</div>
-            <ul id="presence-list" class="presence-list"></ul>
+
+          <div id="music-wrap" class="music-wrap hidden">
+            <div class="music-pill" id="music-pill">
+              <button id="btn-music" class="music-main-btn" type="button" title="Board radio">
+                <span id="music-icon" class="music-icon-slot">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 18V5l12-2v13" />
+                    <circle cx="6" cy="18" r="3" />
+                    <circle cx="18" cy="16" r="3" />
+                  </svg>
+                </span>
+                <span id="music-label">Music</span>
+              </button>
+              <button id="btn-music-mute" class="music-mute-btn hidden" type="button" title="Mute / Unmute" aria-label="Mute or unmute music">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                </svg>
+              </button>
+            </div>
+
+            <div id="music-popover" class="music-popover hidden" role="dialog" aria-label="Radio settings">
+              <div id="music-owner-section" class="music-owner-section">
+                <div class="music-popover-title">Radio genre</div>
+                <div id="music-stations" class="music-stations"></div>
+              </div>
+              <div id="music-volume-section" class="music-volume-section hidden">
+                <div class="music-volume-header">
+                  <span>Your volume</span>
+                  <span id="music-volume-pct">35%</span>
+                </div>
+                <input id="music-volume" class="music-volume-slider" type="range" min="0" max="100" value="35" aria-label="Your volume" />
+              </div>
+            </div>
           </div>
         </div>
         <div class="footer-right">
