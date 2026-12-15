@@ -28,7 +28,22 @@ export const REACTIONS = [
   { key: 'sad', emoji: '😢', label: 'Sad' },
 ];
 
+export function isHolidaySeason(date = new Date()) {
+  const m = date.getMonth() + 1; // 1-12
+  const d = date.getDate();
+  return (m === 11 && d >= 15) || m === 12 || (m === 1 && d <= 10);
+}
+
 export const RADIO_STATIONS = [
+  {
+    id: 'deptstore',
+    name: 'Christmas Lounge',
+    subtitle: 'Dept. Store Xmas',
+    url: 'https://ice2.somafm.com/deptstore-128-mp3',
+    fallbackUrl: 'https://ice4.somafm.com/deptstore-128-mp3',
+    limited: true,
+    badge: '🎄 Seasonal',
+  },
   {
     id: 'chill',
     name: 'Chill & Downtempo',
@@ -65,6 +80,11 @@ export const RADIO_STATIONS = [
     fallbackUrl: 'https://ice4.somafm.com/dronezone-128-mp3',
   },
 ];
+
+export function getAvailableStations() {
+  const holiday = isHolidaySeason();
+  return RADIO_STATIONS.filter((s) => !s.limited || holiday);
+}
 
 const STORAGE_PREFIX = 'satisretro:board:';
 const NAME_PREFIX = 'satisretro:name:';

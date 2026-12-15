@@ -6,6 +6,7 @@ import {
   countReaction,
   exportBoardToMarkdown,
   generateRoomId,
+  getAvailableStations,
   getOrCreateClientId,
   getReactionUsers,
   getSavedBoardName,
@@ -299,11 +300,19 @@ function updateMusicUI() {
 
   if (userIsOwner) {
     musicStationsEl.innerHTML = '';
-    for (const s of RADIO_STATIONS) {
+    for (const s of getAvailableStations()) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `music-station-btn${station?.id === s.id ? ' active' : ''}`;
-      btn.innerHTML = `<span>${s.name}</span><span class="music-station-sub">${s.subtitle}</span>`;
+      btn.className = `music-station-btn${station?.id === s.id ? ' active' : ''}${s.limited ? ' seasonal' : ''}`;
+      if (s.limited) {
+        btn.title = 'Limited-time holiday special (available during the winter season)';
+        btn.innerHTML = `
+          <span class="music-station-name">${s.name}</span>
+          <span class="music-limited-badge">${s.badge || 'Limited'}</span>
+        `;
+      } else {
+        btn.innerHTML = `<span>${s.name}</span><span class="music-station-sub">${s.subtitle}</span>`;
+      }
       btn.addEventListener('click', () => {
         localMuted = false;
         autoplayBlocked = false;
