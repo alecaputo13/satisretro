@@ -1313,10 +1313,26 @@ body {
   pointer-events: auto;
 }
 
-.presence-notice {
+.presence-notices {
   position: absolute;
   bottom: calc(100% + 10px);
   left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 35;
+  transition: opacity 0.15s;
+}
+
+.presence-wrap:hover .presence-notices,
+.presence-wrap:focus-within .presence-notices {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.presence-notice {
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1330,23 +1346,13 @@ body {
   white-space: nowrap;
   box-shadow: var(--elev-2);
   opacity: 0;
-  visibility: hidden;
-  transform: translateY(6px);
-  transition: opacity 0.18s var(--ease-expressive), transform 0.2s var(--ease-spring), visibility 0.18s;
-  pointer-events: none;
-  z-index: 35;
+  transform: translateY(8px) scale(0.96);
+  transition: opacity 0.18s var(--ease-expressive), transform 0.22s var(--ease-spring);
 }
 
 .presence-notice.show {
   opacity: 1;
-  visibility: visible;
-  transform: translateY(0);
-}
-
-.presence-wrap:hover .presence-notice,
-.presence-wrap:focus-within .presence-notice {
-  opacity: 0;
-  visibility: hidden;
+  transform: translateY(0) scale(1);
 }
 
 .presence-notice-dot {
@@ -2081,29 +2087,38 @@ body {
   font-size: 14.5px;
 }
 
-/* M3 Snackbar Toast */
-.toast {
+/* M3 Snackbar Toast Stack */
+.toast-stack {
   position: fixed;
   bottom: 24px;
   left: 50%;
-  transform: translateX(-50%) translateY(16px);
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 50;
+}
+
+.toast {
   background: var(--md-inverse-surface);
   color: var(--md-inverse-on-surface);
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 600;
-  padding: 11px 18px;
+  padding: 10px 18px;
   border-radius: var(--shape-pill);
   box-shadow: var(--elev-3);
+  white-space: nowrap;
   opacity: 0;
-  pointer-events: none;
+  transform: translateY(12px) scale(0.96);
   transition: opacity 0.2s var(--ease-expressive), transform 0.22s var(--ease-spring);
-  z-index: 50;
 }
 
 .toast.show {
   opacity: 1;
-  transform: translateX(-50%) translateY(0);
+  transform: translateY(0) scale(1);
 }
 
 /* ==========================================================================

@@ -29,8 +29,6 @@ let connectionStatus = 'connecting';
 let editingCardId = null;
 let openPickerCardId = null;
 let draggedCardId = null;
-let toastTimer = null;
-let presenceNoticeTimer = null;
 let knownPeers = new Map(); // key -> display name
 let isReady = false;
 let timerPopoverOpen = false;
@@ -65,7 +63,7 @@ const titleInput = document.getElementById('board-title');
 const authorNameEl = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
 const presenceWrap = document.getElementById('presence-wrap');
-const presenceNoticeEl = document.getElementById('presence-notice');
+const presenceNoticesEl = document.getElementById('presence-notices');
 const presenceText = document.getElementById('presence-text');
 const presenceListEl = document.getElementById('presence-list');
 const btnBlur = document.getElementById('btn-blur');
@@ -76,7 +74,7 @@ const btnShare = document.getElementById('btn-share');
 const btnThemeCurrent = document.getElementById('btn-theme-current');
 const themeCurrentIcon = document.getElementById('theme-current-icon');
 const themeOptButtons = document.querySelectorAll('.theme-opt');
-const toastEl = document.getElementById('toast');
+const toastStackEl = document.getElementById('toast-stack');
 
 // Music refs
 const musicWrap = document.getElementById('music-wrap');
@@ -108,27 +106,35 @@ const nameModalDesc = document.getElementById('name-modal-desc');
 const nameModalForm = document.getElementById('name-modal-form');
 const nameModalInput = document.getElementById('name-modal-input');
 
+function pushStackedItem(container, el, durationMs = 2800, maxItems = 4) {
+  while (container.children.length >= maxItems) {
+    container.firstElementChild.remove();
+  }
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+
+  setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 220);
+  }, durationMs);
+}
+
 function showToast(message) {
-  toastEl.textContent = message;
-  toastEl.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toastEl.classList.remove('show');
-  }, 2400);
+  const item = document.createElement('div');
+  item.className = 'toast';
+  item.textContent = message;
+  pushStackedItem(toastStackEl, item, 2600, 4);
 }
 
 function showPresenceNotice(name, kind) {
-  presenceNoticeEl.innerHTML = '';
+  const item = document.createElement('div');
+  item.className = 'presence-notice';
   const dot = document.createElement('span');
   dot.className = `presence-notice-dot ${kind}`;
   const text = document.createElement('span');
   text.textContent = kind === 'joined' ? `${name} joined` : `${name} left`;
-  presenceNoticeEl.append(dot, text);
-  presenceNoticeEl.classList.add('show');
-  clearTimeout(presenceNoticeTimer);
-  presenceNoticeTimer = setTimeout(() => {
-    presenceNoticeEl.classList.remove('show');
-  }, 3000);
+  item.append(dot, text);
+  pushStackedItem(presenceNoticesEl, item, 2800, 4);
 }
 
 function diffAndNotifyPeers(nextPeers) {
@@ -576,7 +582,7 @@ async function showLandingScreen() {
   state = null;
   remotePeers = [];
   knownPeers.clear();
-  presenceNoticeEl.classList.remove('show');
+  presenceNoticesEl.innerHTML = '';
   isReady = false;
   timerPopoverOpen = false;
   lastTimerUpdatedAt = 0;
@@ -722,7 +728,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   stopAudioPlayback({ immediate: true });
   remotePeers = [];
   knownPeers.clear();
-  presenceNoticeEl.classList.remove('show');
+  presenceNoticesEl.innerHTML = '';
   connectionStatus = 'connecting';
   state = loadBoardState(roomId, isCreator ? clientId : null, initialTitle);
   lastTimerUpdatedAt = state.timer?.updatedAt || 0;
