@@ -238,7 +238,16 @@
             <ul id="presence-list" class="presence-list"></ul>
           </div>
         </div>
-        <div class="theme-switcher footer-theme-btn" tabindex="0">
+        <div class="footer-right">
+          <button id="btn-help" class="theme-trigger" type="button" title="How SatisRetro works" aria-label="Help">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </button>
+
+          <div class="theme-switcher" tabindex="0">
           <button id="btn-theme-current" class="theme-trigger" type="button" aria-label="Theme: Auto" title="Theme: Auto">
             <svg id="theme-current-icon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></svg>
           </button>
@@ -273,8 +282,63 @@
               </svg>
             </button>
           </div>
+          </div>
         </div>
       </footer>
+    </div>
+
+    <div id="help-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="help-modal-title">
+      <div class="modal-card help-modal-card">
+        <div class="modal-header help-modal-header">
+          <div class="help-modal-title-wrap">
+            <span class="brand-logo" aria-hidden="true">
+              <span class="bar bar-1"></span>
+              <span class="bar bar-2"></span>
+              <span class="bar bar-3"></span>
+            </span>
+            <h2 id="help-modal-title">How SatisRetro works</h2>
+          </div>
+          <button id="btn-help-close" class="card-btn" type="button" aria-label="Close help" title="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="help-sections">
+          <div class="help-section">
+            <h3>Peer-to-peer WebRTC (no server, no database)</h3>
+            <p>
+              When you share a board link or code, teammates' browsers connect directly to each other using
+              <strong>WebRTC</strong>. Public signaling relays only introduce peers — your cards are never stored on a backend server.
+            </p>
+            <ul>
+              <li><strong>Ephemeral:</strong> Local browser cache clears automatically after 6 hours.</li>
+              <li><strong>Stay connected:</strong> Keep at least one tab open so new joiners receive the board state.</li>
+              <li><strong>Networks:</strong> Works best on desktop/Wi-Fi; strict corporate VPNs or mobile 4G/5G NAT may block direct P2P connections.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>Owner controls, Timer &amp; Ready</h3>
+            <ul>
+              <li><strong>Board owner:</strong> Whoever creates the board controls <em>Show/Hide cards</em>, <em>Hide/Reveal names</em>, and the <em>Timer</em>.</li>
+              <li><strong>Private brainstorming:</strong> Cards and names start hidden. Even the owner cannot read others' cards until revealed.</li>
+              <li><strong>Ready button:</strong> If everyone online clicks <em>Ready</em> before the timer ends, the timer drops to <code>00:00</code> and all cards reveal automatically.</li>
+            </ul>
+          </div>
+
+          <div class="help-section">
+            <h3>Cards, Grouping &amp; Export</h3>
+            <ul>
+              <li><strong>Group topics:</strong> Drag one card onto another to link them together; click unlink or drag out to separate.</li>
+              <li><strong>Permissions:</strong> Everyone can react and group cards, but you can only edit or delete your own cards.</li>
+              <li><strong>Save your retro:</strong> Click <em>Copy markdown</em> before closing the last tab to save a clean summary.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="name-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">

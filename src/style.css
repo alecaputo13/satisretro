@@ -1401,8 +1401,80 @@ body.is-dragging * {
   color: var(--md-on-well-container);
 }
 
-.footer-theme-btn {
+.footer-right {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.help-modal-card {
+  max-width: 540px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+
+.help-modal-header {
+  justify-content: space-between;
+}
+
+.help-modal-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.help-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.help-section {
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--shape-md);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.help-section h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--md-on-surface);
+}
+
+.help-section p,
+.help-section li {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--md-on-surface-variant);
+}
+
+.help-section ul {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.help-section strong {
+  color: var(--md-on-surface);
+}
+
+.help-section code {
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-weight: 600;
 }
 
 .theme-switcher {
