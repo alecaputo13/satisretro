@@ -59,7 +59,9 @@ const btnHideNames = document.getElementById('btn-hide-names');
 const btnExport = document.getElementById('btn-export');
 const btnNew = document.getElementById('btn-new');
 const btnShare = document.getElementById('btn-share');
-const btnTheme = document.getElementById('btn-theme');
+const btnThemeCurrent = document.getElementById('btn-theme-current');
+const themeCurrentIcon = document.getElementById('theme-current-icon');
+const themeOptButtons = document.querySelectorAll('.theme-opt');
 const toastEl = document.getElementById('toast');
 
 // Timer & Ready refs
@@ -884,18 +886,47 @@ function render() {
   }
 }
 
-// Theme handling
-function initTheme() {
-  const saved = localStorage.getItem('satisretro:theme');
-  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const theme = saved || (prefersDark ? 'dark' : 'light');
-  applyTheme(theme);
+// Theme handling (auto by default, with light & dark overrides)
+const THEME_ICONS = {
+  auto: '<rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line>',
+  light: '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>',
+  dark: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>',
+};
+
+let themePreference = 'auto';
+const colorSchemeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+function resolveTheme(pref) {
+  if (pref === 'light' || pref === 'dark') return pref;
+  return colorSchemeMedia?.matches ? 'dark' : 'light';
 }
 
-function applyTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  btnTheme.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
-  localStorage.setItem('satisretro:theme', theme);
+function applyTheme(pref) {
+  themePreference = pref === 'light' || pref === 'dark' ? pref : 'auto';
+  document.documentElement.dataset.theme = resolveTheme(themePreference);
+  localStorage.setItem('satisretro:theme', themePreference);
+
+  const label = themePreference === 'auto' ? 'Auto' : themePreference === 'dark' ? 'Dark' : 'Light';
+  themeCurrentIcon.innerHTML = THEME_ICONS[themePreference];
+  btnThemeCurrent.title = `Theme: ${label}`;
+  btnThemeCurrent.setAttribute('aria-label', `Theme: ${label}`);
+
+  themeOptButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.themeChoice === themePreference);
+  });
+}
+
+function initTheme() {
+  const saved = localStorage.getItem('satisretro:theme');
+  applyTheme(saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto');
+
+  if (colorSchemeMedia?.addEventListener) {
+    colorSchemeMedia.addEventListener('change', () => {
+      if (themePreference === 'auto') {
+        document.documentElement.dataset.theme = resolveTheme('auto');
+      }
+    });
+  }
 }
 
 // Close reaction picker & timer popover on outside click
@@ -1123,9 +1154,16 @@ btnShare.addEventListener('click', async () => {
   }
 });
 
-btnTheme.addEventListener('click', () => {
-  const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  applyTheme(current === 'dark' ? 'light' : 'dark');
+themeOptButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyTheme(btn.dataset.themeChoice);
+  });
+});
+
+btnThemeCurrent.addEventListener('click', () => {
+  const order = ['auto', 'light', 'dark'];
+  const next = order[(order.indexOf(themePreference) + 1) % order.length];
+  applyTheme(next);
 });
 
 window.addEventListener('hashchange', () => {
