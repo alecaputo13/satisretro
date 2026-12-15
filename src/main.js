@@ -720,6 +720,7 @@ function handlePointerUp() {
 }
 
 function startCardPointerDrag(e, card, el) {
+  if (state?.blurMode?.value) return;
   if (e.button !== 0) return;
   if (e.target.closest('button, textarea, input, .reaction-picker')) return;
   if (editingCardId === card.id) return;
@@ -747,14 +748,15 @@ function startCardPointerDrag(e, card, el) {
 function createCardElement(card, { isGrouped = false } = {}) {
   const el = document.createElement('article');
   const isOwn = card.authorId === clientId;
+  const cardsHidden = Boolean(state.blurMode?.value);
   // Even the owner cannot see other people's cards (text or name) while blurMode is enabled
-  const isBlurred = Boolean(state.blurMode?.value) && !isOwn;
+  const isBlurred = cardsHidden && !isOwn;
   const hideNames = Boolean(state.hideNames?.value);
 
-  el.className = `card${isBlurred ? ' blurred' : ''}`;
+  el.className = `card${isBlurred ? ' blurred' : ''}${cardsHidden ? ' drag-disabled' : ''}`;
   el.dataset.cardId = card.id;
 
-  if (!isBlurred && editingCardId !== card.id) {
+  if (!cardsHidden && editingCardId !== card.id) {
     el.addEventListener('pointerdown', (e) => startCardPointerDrag(e, card, el));
   }
 

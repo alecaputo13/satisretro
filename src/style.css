@@ -913,6 +913,10 @@ body.is-dragging * {
   user-select: none !important;
 }
 
+.card.drag-disabled {
+  cursor: default;
+}
+
 .card.is-drag-source {
   opacity: 0.25;
 }
