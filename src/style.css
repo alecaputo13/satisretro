@@ -546,7 +546,7 @@ body {
 .timer-popover {
   position: absolute;
   top: calc(100% + 10px);
-  left: 0;
+  right: 0;
   width: 272px;
   background: var(--md-surface-container-high);
   border: 1px solid var(--md-outline-variant);
