@@ -51,6 +51,7 @@ const boardEl = document.getElementById('board');
 const titleInput = document.getElementById('board-title');
 const authorNameEl = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
+const presenceWrap = document.getElementById('presence-wrap');
 const presenceText = document.getElementById('presence-text');
 const presenceListEl = document.getElementById('presence-list');
 const btnBlur = document.getElementById('btn-blur');
@@ -270,6 +271,7 @@ async function showLandingScreen() {
   closeNameModal();
 
   boardView.classList.add('hidden');
+  presenceWrap.classList.add('hidden');
   landingScreen.classList.remove('hidden');
   document.title = 'SatisRetro — Ephemeral P2P Team Retro';
 
@@ -399,6 +401,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
 
   landingScreen.classList.add('hidden');
   boardView.classList.remove('hidden');
+  presenceWrap.classList.remove('hidden');
 
   roomId = nextRoomId;
   editingCardId = null;

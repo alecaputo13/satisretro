@@ -132,16 +132,6 @@
               aria-label="Board title"
               placeholder="Board title..."
             />
-            <div class="presence-wrap" tabindex="0">
-              <div id="presence-pill" class="presence-pill">
-                <span id="status-dot" class="status-dot connecting"></span>
-                <span id="presence-text">Connecting...</span>
-              </div>
-              <div id="presence-popover" class="presence-popover" role="tooltip">
-                <div class="presence-popover-title">Online users</div>
-                <ul id="presence-list" class="presence-list"></ul>
-              </div>
-            </div>
 
             <div id="timer-wrap" class="timer-wrap hidden">
               <button id="btn-timer" class="btn btn-ghost timer-pill" type="button" title="Board timer">
@@ -183,14 +173,6 @@
           </div>
 
           <div class="topbar-right">
-            <div class="name-badge" title="Your name for this board">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <span id="author-name" class="name-badge-text"></span>
-            </div>
-
             <button id="btn-blur" class="btn btn-ghost" type="button" title="Blur other people's cards while writing">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
@@ -232,6 +214,14 @@
               </svg>
               <span>Share link</span>
             </button>
+
+            <div class="name-badge" title="Your name for this board">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span id="author-name" class="name-badge-text"></span>
+            </div>
           </div>
         </header>
 
@@ -241,14 +231,17 @@
       </div>
 
       <footer class="footer">
-        <div class="footer-info">
-          <span>Peer-to-peer WebRTC</span>
-          <span class="sep">·</span>
-          <span>No login, no server database</span>
-          <span class="sep">·</span>
-          <span>Board auto-clears from local cache after 6h</span>
+        <div id="presence-wrap" class="presence-wrap hidden" tabindex="0">
+          <div id="presence-pill" class="presence-pill">
+            <span id="status-dot" class="status-dot connecting"></span>
+            <span id="presence-text">Connecting...</span>
+          </div>
+          <div id="presence-popover" class="presence-popover" role="tooltip">
+            <div class="presence-popover-title">Online users</div>
+            <ul id="presence-list" class="presence-list"></ul>
+          </div>
         </div>
-        <button id="btn-theme" class="btn-link" type="button" title="Toggle dark mode">
+        <button id="btn-theme" class="btn-link footer-theme-btn" type="button" title="Toggle dark mode">
           Dark mode
         </button>
       </footer>
