@@ -939,8 +939,8 @@ function render() {
   btnBlur.querySelector('svg').innerHTML = blurActive ? BLUR_ICONS.hidden : BLUR_ICONS.visible;
   btnBlur.querySelector('.btn-label').textContent = userIsOwner
     ? blurActive
-      ? 'Reveal all'
-      : 'Hide others'
+      ? 'Show cards'
+      : 'Hide cards'
     : blurActive
       ? 'Cards hidden'
       : 'Cards visible';
