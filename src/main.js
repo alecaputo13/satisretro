@@ -31,6 +31,7 @@ let openPickerCardId = null;
 let draggedCardId = null;
 let knownPeers = new Map(); // key -> display name
 let isReady = false;
+let wasEveryoneReady = false;
 let timerPopoverOpen = false;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
@@ -466,31 +467,43 @@ function scheduleTimerAutoClear(expectedUpdatedAt) {
 }
 
 function checkAllReady() {
-  if (!state || !isOwner(state, clientId)) return;
-  if (!isTimerRunning()) return;
-  if (!isReady) return;
-  if (remotePeers.some((p) => !p.ready)) return;
+  if (!state) return;
+  const everyoneReady = isReady && remotePeers.every((p) => p.ready);
+  if (!everyoneReady) {
+    wasEveryoneReady = false;
+    return;
+  }
 
-  // Everyone online is ready before the timer expired: end timer at 0 and reveal all cards
-  const now = Date.now();
-  commitLocalChange((s) => {
-    s.timer = {
-      ...(s.timer || { durationSec: 300, autoReveal: true }),
-      endAt: 0,
-      updatedAt: now,
-      by: clientId,
-    };
-    s.blurMode = {
-      value: false,
-      updatedAt: now,
-      by: clientId,
-    };
-  });
-  lastTimerUpdatedAt = now;
-  setLocalReady(false);
-  updateTimerUI();
-  scheduleTimerAutoClear(now);
-  showToast('Everyone is ready! Timer ended and all cards revealed');
+  const justBecameAllReady = !wasEveryoneReady;
+  wasEveryoneReady = true;
+
+  const timerActive = isTimerRunning();
+
+  if (isOwner(state, clientId) && timerActive) {
+    // Everyone online is ready before the timer expired: end timer at 0 and reveal all cards
+    const now = Date.now();
+    commitLocalChange((s) => {
+      s.timer = {
+        ...(s.timer || { durationSec: 300, autoReveal: true }),
+        endAt: 0,
+        updatedAt: now,
+        by: clientId,
+      };
+      s.blurMode = {
+        value: false,
+        updatedAt: now,
+        by: clientId,
+      };
+    });
+    lastTimerUpdatedAt = now;
+    setLocalReady(false);
+    wasEveryoneReady = false;
+    updateTimerUI();
+    scheduleTimerAutoClear(now);
+    showToast('Everyone is ready! All cards revealed');
+  } else if (justBecameAllReady) {
+    showToast(timerActive ? 'Everyone is ready! All cards revealed' : 'Everyone is ready!');
+  }
 }
 
 function updateTimerUI() {
@@ -601,6 +614,7 @@ async function showLandingScreen() {
   knownPeers.clear();
   presenceNoticesEl.innerHTML = '';
   isReady = false;
+  wasEveryoneReady = false;
   timerPopoverOpen = false;
   lastTimerUpdatedAt = 0;
   stopAudioPlayback();
@@ -711,10 +725,11 @@ function handleRemoteState(remoteState) {
       if (isReady) {
         setLocalReady(false);
       }
-      if (state.timer?.endAt === 0) {
+      if (state.timer?.endAt === 0 && !wasEveryoneReady) {
         const revealed = prevBlur && !state.blurMode?.value;
-        showToast(revealed ? 'Timer ended — all cards revealed!' : 'Timer ended!');
+        showToast(revealed ? "Time's up! All cards revealed" : "Time's up!");
       }
+      wasEveryoneReady = false;
     }
 
     render();
@@ -741,6 +756,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   openPickerCardId = null;
   timerPopoverOpen = false;
   isReady = false;
+  wasEveryoneReady = false;
   localMuted = true;
   stopAudioPlayback({ immediate: true });
   remotePeers = [];
