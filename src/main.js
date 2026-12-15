@@ -1,5 +1,4 @@
 import './style.css';
-import Sortable from 'sortablejs';
 import {
   COLUMNS,
   REACTIONS,
@@ -27,9 +26,7 @@ let remotePeers = []; // [{ clientId, name }]
 let connectionStatus = 'connecting';
 let editingCardId = null;
 let openPickerCardId = null;
-let sortableInstances = [];
-let mergeHoverTargetId = null;
-let activeSortableCardId = null;
+let draggedCardId = null;
 let toastTimer = null;
 let isReady = false;
 let timerPopoverOpen = false;
@@ -638,111 +635,30 @@ function buildColumnsSkeleton() {
       }
     });
 
+    section.addEventListener('dragover', (e) => {
+      if (!draggedCardId || state?.blurMode?.value) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      section.classList.add('drag-over');
+    });
+
+    section.addEventListener('dragleave', (e) => {
+      if (!section.contains(e.relatedTarget)) {
+        section.classList.remove('drag-over');
+      }
+    });
+
+    section.addEventListener('drop', (e) => {
+      if (!draggedCardId || state?.blurMode?.value) return;
+      e.preventDefault();
+      section.classList.remove('drag-over');
+      const sourceId = draggedCardId;
+      draggedCardId = null;
+      moveCard(sourceId, col.id);
+    });
+
     boardEl.appendChild(section);
   }
-}
-
-function clearMergeTargets() {
-  mergeHoverTargetId = null;
-  document.querySelectorAll('.card.merge-target').forEach((c) => c.classList.remove('merge-target'));
-}
-
-function handleSortablePointerMove(e) {
-  if (!activeSortableCardId || state?.blurMode?.value) return;
-  clearMergeTargets();
-
-  const elements = document.elementsFromPoint(e.clientX, e.clientY);
-  for (const el of elements) {
-    if (el.classList.contains('sortable-fallback') || el.classList.contains('sortable-ghost')) {
-      continue;
-    }
-    const cardEl = el.closest?.('.card');
-    if (
-      cardEl &&
-      !cardEl.classList.contains('sortable-fallback') &&
-      !cardEl.classList.contains('sortable-ghost') &&
-      !cardEl.classList.contains('blurred') &&
-      cardEl.dataset.cardId &&
-      cardEl.dataset.cardId !== activeSortableCardId
-    ) {
-      const rect = cardEl.getBoundingClientRect();
-      const relY = (e.clientY - rect.top) / Math.max(1, rect.height);
-      // Center 60% of a card acts as the merge/link zone
-      if (relY >= 0.2 && relY <= 0.8) {
-        cardEl.classList.add('merge-target');
-        mergeHoverTargetId = cardEl.dataset.cardId;
-      }
-      break;
-    }
-  }
-}
-
-function destroySortables() {
-  for (const inst of sortableInstances) {
-    try {
-      inst.destroy();
-    } catch {
-      // ignore
-    }
-  }
-  sortableInstances = [];
-}
-
-function initSortableOnContainer(containerEl, disabled) {
-  const inst = Sortable.create(containerEl, {
-    group: 'retro-cards',
-    draggable: '.card:not(.drag-disabled)',
-    filter: 'button, textarea, input, .reaction-picker, .reaction-pill',
-    preventOnFilter: false,
-    disabled,
-    animation: 200,
-    easing: 'cubic-bezier(0.2, 0, 0, 1)',
-    forceFallback: true,
-    fallbackOnBody: true,
-    fallbackTolerance: 4,
-    ghostClass: 'sortable-ghost',
-    chosenClass: 'sortable-chosen',
-    fallbackClass: 'sortable-fallback',
-    onStart(evt) {
-      openPickerCardId = null;
-      activeSortableCardId = evt.item.dataset.cardId || null;
-      window.addEventListener('pointermove', handleSortablePointerMove);
-    },
-    onEnd(evt) {
-      window.removeEventListener('pointermove', handleSortablePointerMove);
-      const sourceId = activeSortableCardId || evt.item.dataset.cardId;
-      const targetMergeId = mergeHoverTargetId;
-      activeSortableCardId = null;
-      clearMergeTargets();
-
-      if (!sourceId || state?.blurMode?.value) {
-        render();
-        return;
-      }
-
-      if (targetMergeId && targetMergeId !== sourceId) {
-        mergeCards(sourceId, targetMergeId);
-        return;
-      }
-
-      if (evt.to?.classList.contains('card-group') && evt.to.dataset.groupAnchorId) {
-        mergeCards(sourceId, evt.to.dataset.groupAnchorId);
-        return;
-      }
-
-      const targetCol = evt.to?.dataset?.listFor;
-      if (targetCol) {
-        const card = state.cards[sourceId];
-        if (card && (card.column !== targetCol || card.groupId)) {
-          moveCard(sourceId, targetCol);
-          return;
-        }
-      }
-
-      render();
-    },
-  });
-  sortableInstances.push(inst);
 }
 
 function createCardElement(card, { isGrouped = false } = {}) {
@@ -754,7 +670,52 @@ function createCardElement(card, { isGrouped = false } = {}) {
   const hideNames = Boolean(state.hideNames?.value);
 
   el.className = `card${isBlurred ? ' blurred' : ''}${cardsHidden ? ' drag-disabled' : ''}`;
+  el.draggable = !cardsHidden && editingCardId !== card.id;
   el.dataset.cardId = card.id;
+
+  el.addEventListener('dragstart', (e) => {
+    if (cardsHidden || editingCardId === card.id) {
+      e.preventDefault();
+      return;
+    }
+    draggedCardId = card.id;
+    openPickerCardId = null;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.id);
+  });
+
+  el.addEventListener('dragover', (e) => {
+    if (!draggedCardId || draggedCardId === card.id || cardsHidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    el.classList.add('merge-target');
+    document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+  });
+
+  el.addEventListener('dragleave', (e) => {
+    if (!el.contains(e.relatedTarget)) {
+      el.classList.remove('merge-target');
+    }
+  });
+
+  el.addEventListener('drop', (e) => {
+    if (!draggedCardId || draggedCardId === card.id || cardsHidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    el.classList.remove('merge-target');
+    const sourceId = draggedCardId;
+    draggedCardId = null;
+    mergeCards(sourceId, card.id);
+  });
+
+  el.addEventListener('dragend', () => {
+    draggedCardId = null;
+    el.classList.remove('dragging');
+    document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+    document.querySelectorAll('.card.merge-target').forEach((c) => c.classList.remove('merge-target'));
+  });
 
   if (editingCardId === card.id && isOwn && !isBlurred) {
     const textarea = document.createElement('textarea');
@@ -1030,7 +991,6 @@ function render() {
   updateTimerUI();
   updateReadyUI();
 
-  destroySortables();
   const allCards = Object.values(state.cards).filter((c) => !c.deleted);
 
   for (const col of COLUMNS) {
@@ -1060,21 +1020,17 @@ function render() {
         if (groupPeers.length > 1) {
           const groupEl = document.createElement('div');
           groupEl.className = 'card-group';
-          groupEl.dataset.groupAnchorId = groupPeers[0].id;
           for (const member of groupPeers) {
             rendered.add(member.id);
             groupEl.appendChild(createCardElement(member, { isGrouped: true }));
           }
           listEl.appendChild(groupEl);
-          initSortableOnContainer(groupEl, blurActive);
         } else {
           rendered.add(card.id);
           listEl.appendChild(createCardElement(card, { isGrouped: false }));
         }
       }
     }
-
-    initSortableOnContainer(listEl, blurActive);
   }
 }
 
