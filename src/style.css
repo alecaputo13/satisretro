@@ -1105,6 +1105,14 @@ body {
   color: var(--md-on-primary-container);
 }
 
+.reaction-pill.readonly {
+  cursor: default;
+}
+
+.reaction-pill.readonly:active {
+  transform: none;
+}
+
 .reaction-tooltip {
   position: absolute;
   bottom: calc(100% + 6px);

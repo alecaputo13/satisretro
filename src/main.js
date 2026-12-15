@@ -819,9 +819,15 @@ function unlinkCard(cardId) {
 }
 
 function toggleReaction(cardId, reactionKey) {
+  const existing = state.cards[cardId];
+  if (!existing || existing.deleted) return;
+  // Cannot react to own cards or hidden cards
+  if (existing.authorId === clientId) return;
+  if (state.blurMode?.value) return;
+
   commitLocalChange((s) => {
     const card = s.cards[cardId];
-    if (!card || card.deleted) return;
+    if (!card || card.deleted || card.authorId === clientId) return;
     if (!card.reactions) card.reactions = {};
     if (!card.reactions[reactionKey]) card.reactions[reactionKey] = {};
     const currentlyActive = Boolean(card.reactions[reactionKey][clientId]?.active);
@@ -1081,80 +1087,87 @@ function createCardElement(card, { isGrouped = false } = {}) {
   }
 
   // Reactions + optional author on a single compact bottom row
+  // Hidden cards show no reactions and cannot be reacted to; own cards show others' reactions read-only
   const reactionsBar = document.createElement('div');
   reactionsBar.className = 'card-reactions-bar';
 
-  for (const r of REACTIONS) {
-    const count = countReaction(card, r.key);
-    if (count === 0) continue;
-    const reacted = hasReacted(card, r.key, clientId);
-    const users = getReactionUsers(card, r.key);
-
-    const pillWrap = document.createElement('div');
-    pillWrap.className = 'reaction-pill-wrap';
-
-    const pill = document.createElement('button');
-    pill.type = 'button';
-    pill.className = `reaction-pill${reacted ? ' reacted' : ''}`;
-    pill.textContent = `${r.emoji} ${count}`;
-    pill.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleReaction(card.id, r.key);
-    });
-
-    const tooltip = document.createElement('div');
-    tooltip.className = 'reaction-tooltip';
-    tooltip.setAttribute('role', 'tooltip');
-    tooltip.textContent = users.join(', ');
-
-    pillWrap.append(pill, tooltip);
-    reactionsBar.appendChild(pillWrap);
-  }
-
-  const addWrap = document.createElement('div');
-  addWrap.className = 'reaction-add-wrap';
-
-  const addBtn = document.createElement('button');
-  addBtn.type = 'button';
-  addBtn.className = 'reaction-add-btn';
-  addBtn.title = 'Add reaction';
-  addBtn.setAttribute('aria-label', 'Add reaction');
-  addBtn.innerHTML = `
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="10"></circle>
-      <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
-      <line x1="9" y1="9" x2="9.01" y2="9"></line>
-      <line x1="15" y1="9" x2="15.01" y2="9"></line>
-    </svg>
-  `;
-  addBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    openPickerCardId = openPickerCardId === card.id ? null : card.id;
-    render();
-  });
-  addWrap.appendChild(addBtn);
-
-  if (openPickerCardId === card.id) {
-    const picker = document.createElement('div');
-    picker.className = 'reaction-picker';
-    picker.addEventListener('click', (e) => e.stopPropagation());
-
+  if (!isBlurred) {
     for (const r of REACTIONS) {
-      const opt = document.createElement('button');
-      opt.type = 'button';
-      opt.className = `reaction-option${hasReacted(card, r.key, clientId) ? ' reacted' : ''}`;
-      opt.title = r.label;
-      opt.textContent = r.emoji;
-      opt.addEventListener('click', () => {
-        openPickerCardId = null;
-        toggleReaction(card.id, r.key);
-      });
-      picker.appendChild(opt);
-    }
-    addWrap.appendChild(picker);
-  }
+      const count = countReaction(card, r.key);
+      if (count === 0) continue;
+      const reacted = hasReacted(card, r.key, clientId);
+      const users = getReactionUsers(card, r.key);
 
-  reactionsBar.appendChild(addWrap);
+      const pillWrap = document.createElement('div');
+      pillWrap.className = 'reaction-pill-wrap';
+
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.className = `reaction-pill${reacted ? ' reacted' : ''}${isOwn ? ' readonly' : ''}`;
+      pill.textContent = `${r.emoji} ${count}`;
+      if (!isOwn) {
+        pill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleReaction(card.id, r.key);
+        });
+      }
+
+      const tooltip = document.createElement('div');
+      tooltip.className = 'reaction-tooltip';
+      tooltip.setAttribute('role', 'tooltip');
+      tooltip.textContent = users.join(', ');
+
+      pillWrap.append(pill, tooltip);
+      reactionsBar.appendChild(pillWrap);
+    }
+
+    if (!isOwn) {
+      const addWrap = document.createElement('div');
+      addWrap.className = 'reaction-add-wrap';
+
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'reaction-add-btn';
+      addBtn.title = 'Add reaction';
+      addBtn.setAttribute('aria-label', 'Add reaction');
+      addBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+          <line x1="9" y1="9" x2="9.01" y2="9"></line>
+          <line x1="15" y1="9" x2="15.01" y2="9"></line>
+        </svg>
+      `;
+      addBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openPickerCardId = openPickerCardId === card.id ? null : card.id;
+        render();
+      });
+      addWrap.appendChild(addBtn);
+
+      if (openPickerCardId === card.id) {
+        const picker = document.createElement('div');
+        picker.className = 'reaction-picker';
+        picker.addEventListener('click', (e) => e.stopPropagation());
+
+        for (const r of REACTIONS) {
+          const opt = document.createElement('button');
+          opt.type = 'button';
+          opt.className = `reaction-option${hasReacted(card, r.key, clientId) ? ' reacted' : ''}`;
+          opt.title = r.label;
+          opt.textContent = r.emoji;
+          opt.addEventListener('click', () => {
+            openPickerCardId = null;
+            toggleReaction(card.id, r.key);
+          });
+          picker.appendChild(opt);
+        }
+        addWrap.appendChild(picker);
+      }
+
+      reactionsBar.appendChild(addWrap);
+    }
+  }
 
   const footer = document.createElement('div');
   footer.className = 'card-footer';
@@ -1554,7 +1567,7 @@ btnExport.addEventListener('click', async () => {
             id,
             card.authorId === clientId
               ? card
-              : { ...card, text: '[Hidden until revealed]', authorName: '' },
+              : { ...card, text: '[Hidden until revealed]', authorName: '', reactions: {} },
           ])
         ),
       }
