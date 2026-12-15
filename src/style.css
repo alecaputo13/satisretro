@@ -1493,20 +1493,80 @@ body {
 }
 
 .music-station-btn.seasonal {
+  position: relative;
+  overflow: hidden;
   border-style: dashed;
   border-color: var(--md-well);
 }
 
-.music-limited-badge {
-  font-family: var(--font-display);
-  font-size: 10.5px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: var(--shape-pill);
-  background: var(--md-well-container);
-  color: var(--md-on-well-container);
-  white-space: nowrap;
-  flex-shrink: 0;
+.music-station-btn.seasonal .music-station-name {
+  position: relative;
+  z-index: 1;
+}
+
+.music-station-btn.seasonal::before,
+.music-station-btn.seasonal::after {
+  content: '';
+  position: absolute;
+  inset: -40px 0 0 0;
+  pointer-events: none;
+  background-repeat: repeat;
+}
+
+.music-station-btn.seasonal::before {
+  background-image:
+    radial-gradient(2px 2px at 14px 10px, rgba(0, 108, 76, 0.45) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 54px 28px, rgba(0, 108, 76, 0.35) 50%, transparent 100%),
+    radial-gradient(2px 2px at 105px 14px, rgba(0, 108, 76, 0.45) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 158px 32px, rgba(0, 108, 76, 0.35) 50%, transparent 100%),
+    radial-gradient(2px 2px at 205px 18px, rgba(0, 108, 76, 0.4) 50%, transparent 100%);
+  background-size: 220px 40px;
+  animation: snowfall-near 4.2s linear infinite;
+}
+
+.music-station-btn.seasonal::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 32px 22px, rgba(0, 108, 76, 0.32) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 82px 6px, rgba(0, 108, 76, 0.28) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 134px 26px, rgba(0, 108, 76, 0.32) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 184px 10px, rgba(0, 108, 76, 0.28) 50%, transparent 100%);
+  background-size: 220px 40px;
+  animation: snowfall-far 6.5s linear infinite;
+}
+
+[data-theme='dark'] .music-station-btn.seasonal::before {
+  background-image:
+    radial-gradient(2px 2px at 14px 10px, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 54px 28px, rgba(255, 255, 255, 0.42) 50%, transparent 100%),
+    radial-gradient(2px 2px at 105px 14px, rgba(255, 255, 255, 0.55) 50%, transparent 100%),
+    radial-gradient(2.5px 2.5px at 158px 32px, rgba(255, 255, 255, 0.42) 50%, transparent 100%),
+    radial-gradient(2px 2px at 205px 18px, rgba(255, 255, 255, 0.5) 50%, transparent 100%);
+}
+
+[data-theme='dark'] .music-station-btn.seasonal::after {
+  background-image:
+    radial-gradient(1.5px 1.5px at 32px 22px, rgba(255, 255, 255, 0.36) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 82px 6px, rgba(255, 255, 255, 0.3) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 134px 26px, rgba(255, 255, 255, 0.36) 50%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 184px 10px, rgba(255, 255, 255, 0.3) 50%, transparent 100%);
+}
+
+@keyframes snowfall-near {
+  from {
+    transform: translateY(0) translateX(0);
+  }
+  to {
+    transform: translateY(40px) translateX(6px);
+  }
+}
+
+@keyframes snowfall-far {
+  from {
+    transform: translateY(0) translateX(0);
+  }
+  to {
+    transform: translateY(40px) translateX(-5px);
+  }
 }
 
 .music-station-sub {

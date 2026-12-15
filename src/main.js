@@ -305,11 +305,8 @@ function updateMusicUI() {
       btn.type = 'button';
       btn.className = `music-station-btn${station?.id === s.id ? ' active' : ''}${s.limited ? ' seasonal' : ''}`;
       if (s.limited) {
-        btn.title = 'Limited-time holiday special (available during the winter season)';
-        btn.innerHTML = `
-          <span class="music-station-name">${s.name}</span>
-          <span class="music-limited-badge">${s.badge || 'Limited'}</span>
-        `;
+        btn.title = 'Limited-time holiday special';
+        btn.innerHTML = `<span class="music-station-name">${s.name}</span>`;
       } else {
         btn.textContent = s.name;
       }
