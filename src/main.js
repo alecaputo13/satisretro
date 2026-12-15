@@ -583,8 +583,6 @@ function updatePresenceUI() {
     presenceText.textContent = 'Offline (local only)';
   } else if (connectionStatus === 'connecting' && remotePeers.length === 0) {
     presenceText.textContent = 'Connecting...';
-  } else if (totalOnline === 1) {
-    presenceText.textContent = '1 online · Share link';
   } else {
     presenceText.textContent = `${totalOnline} online`;
   }
