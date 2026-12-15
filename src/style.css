@@ -1394,7 +1394,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 7px;
-  height: 34px;
+  height: 36px;
   padding: 0 14px;
   background: var(--md-surface-container-low);
   border: 1px solid var(--md-outline-variant);
@@ -1705,6 +1705,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 7px;
+  height: 36px;
   font-family: var(--font-display);
   font-size: 12.5px;
   font-weight: 700;
@@ -1712,7 +1713,7 @@ body {
   background: var(--md-surface-container-low);
   border: 1px solid var(--md-outline-variant);
   border-radius: var(--shape-pill);
-  padding: 6px 14px;
+  padding: 0 14px;
   white-space: nowrap;
   cursor: default;
   box-shadow: var(--elev-2);
