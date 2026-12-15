@@ -26,7 +26,7 @@ let remotePeers = []; // [{ clientId, name }]
 let connectionStatus = 'connecting';
 let editingCardId = null;
 let openPickerCardId = null;
-let activeDrag = null;
+let draggedCardId = null;
 let toastTimer = null;
 let isReady = false;
 let timerPopoverOpen = false;
@@ -635,114 +635,30 @@ function buildColumnsSkeleton() {
       }
     });
 
+    section.addEventListener('dragover', (e) => {
+      if (!draggedCardId || state?.blurMode?.value) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      section.classList.add('drag-over');
+    });
+
+    section.addEventListener('dragleave', (e) => {
+      if (!section.contains(e.relatedTarget)) {
+        section.classList.remove('drag-over');
+      }
+    });
+
+    section.addEventListener('drop', (e) => {
+      if (!draggedCardId || state?.blurMode?.value) return;
+      e.preventDefault();
+      section.classList.remove('drag-over');
+      const sourceId = draggedCardId;
+      draggedCardId = null;
+      moveCard(sourceId, col.id);
+    });
+
     boardEl.appendChild(section);
   }
-}
-
-function clearDragHighlights() {
-  document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
-  document.querySelectorAll('.card.merge-target').forEach((c) => c.classList.remove('merge-target'));
-}
-
-function handlePointerMove(e) {
-  if (!activeDrag) return;
-  const dx = e.clientX - activeDrag.startX;
-  const dy = e.clientY - activeDrag.startY;
-
-  if (!activeDrag.started) {
-    if (Math.hypot(dx, dy) < 5) return;
-    activeDrag.started = true;
-    openPickerCardId = null;
-
-    const ghost = activeDrag.sourceEl.cloneNode(true);
-    ghost.classList.remove('is-drag-source', 'merge-target');
-    ghost.classList.add('card-drag-ghost');
-    ghost.style.width = `${activeDrag.rect.width}px`;
-    document.body.appendChild(ghost);
-    activeDrag.ghostEl = ghost;
-
-    activeDrag.sourceEl.classList.add('is-drag-source');
-    document.body.classList.add('is-dragging');
-  }
-
-  const x = e.clientX - activeDrag.offsetX;
-  const y = e.clientY - activeDrag.offsetY;
-  activeDrag.ghostEl.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(1.5deg) scale(1.02)`;
-
-  clearDragHighlights();
-  activeDrag.targetCardId = null;
-  activeDrag.targetColumn = null;
-
-  const hit = document.elementFromPoint(e.clientX, e.clientY);
-  if (!hit) return;
-
-  const targetCardEl = hit.closest('.card');
-  if (
-    targetCardEl &&
-    !targetCardEl.classList.contains('card-drag-ghost') &&
-    !targetCardEl.classList.contains('blurred') &&
-    targetCardEl.dataset.cardId &&
-    targetCardEl.dataset.cardId !== activeDrag.cardId
-  ) {
-    targetCardEl.classList.add('merge-target');
-    activeDrag.targetCardId = targetCardEl.dataset.cardId;
-    return;
-  }
-
-  const targetColEl = hit.closest('.column');
-  if (targetColEl && targetColEl.dataset.column) {
-    targetColEl.classList.add('drag-over');
-    activeDrag.targetColumn = targetColEl.dataset.column;
-  }
-}
-
-function handlePointerUp() {
-  if (!activeDrag) return;
-  const drag = activeDrag;
-  activeDrag = null;
-
-  window.removeEventListener('pointermove', handlePointerMove);
-  window.removeEventListener('pointerup', handlePointerUp);
-  window.removeEventListener('pointercancel', handlePointerUp);
-
-  if (drag.started) {
-    if (drag.ghostEl) drag.ghostEl.remove();
-    if (drag.sourceEl) drag.sourceEl.classList.remove('is-drag-source');
-    document.body.classList.remove('is-dragging');
-    clearDragHighlights();
-
-    if (drag.targetCardId) {
-      mergeCards(drag.cardId, drag.targetCardId);
-    } else if (drag.targetColumn) {
-      moveCard(drag.cardId, drag.targetColumn);
-    }
-  }
-}
-
-function startCardPointerDrag(e, card, el) {
-  if (state?.blurMode?.value) return;
-  if (e.button !== 0) return;
-  if (e.target.closest('button, textarea, input, .reaction-picker')) return;
-  if (editingCardId === card.id) return;
-
-  const rect = el.getBoundingClientRect();
-  activeDrag = {
-    cardId: card.id,
-    sourceEl: el,
-    rect,
-    startX: e.clientX,
-    startY: e.clientY,
-    offsetX: e.clientX - rect.left,
-    offsetY: e.clientY - rect.top,
-    started: false,
-    ghostEl: null,
-    targetCardId: null,
-    targetColumn: null,
-  };
-
-  window.addEventListener('pointermove', handlePointerMove);
-  window.addEventListener('pointerup', handlePointerUp);
-  window.addEventListener('pointercancel', handlePointerUp);
 }
 
 function createCardElement(card, { isGrouped = false } = {}) {
@@ -754,11 +670,52 @@ function createCardElement(card, { isGrouped = false } = {}) {
   const hideNames = Boolean(state.hideNames?.value);
 
   el.className = `card${isBlurred ? ' blurred' : ''}${cardsHidden ? ' drag-disabled' : ''}`;
+  el.draggable = !cardsHidden && editingCardId !== card.id;
   el.dataset.cardId = card.id;
 
-  if (!cardsHidden && editingCardId !== card.id) {
-    el.addEventListener('pointerdown', (e) => startCardPointerDrag(e, card, el));
-  }
+  el.addEventListener('dragstart', (e) => {
+    if (cardsHidden || editingCardId === card.id) {
+      e.preventDefault();
+      return;
+    }
+    draggedCardId = card.id;
+    openPickerCardId = null;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.id);
+  });
+
+  el.addEventListener('dragover', (e) => {
+    if (!draggedCardId || draggedCardId === card.id || cardsHidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'move';
+    el.classList.add('merge-target');
+    document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+  });
+
+  el.addEventListener('dragleave', (e) => {
+    if (!el.contains(e.relatedTarget)) {
+      el.classList.remove('merge-target');
+    }
+  });
+
+  el.addEventListener('drop', (e) => {
+    if (!draggedCardId || draggedCardId === card.id || cardsHidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    el.classList.remove('merge-target');
+    const sourceId = draggedCardId;
+    draggedCardId = null;
+    mergeCards(sourceId, card.id);
+  });
+
+  el.addEventListener('dragend', () => {
+    draggedCardId = null;
+    el.classList.remove('dragging');
+    document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+    document.querySelectorAll('.card.merge-target').forEach((c) => c.classList.remove('merge-target'));
+  });
 
   if (editingCardId === card.id && isOwn && !isBlurred) {
     const textarea = document.createElement('textarea');

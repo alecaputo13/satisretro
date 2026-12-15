@@ -907,33 +907,13 @@ body {
   box-shadow: var(--elev-2);
 }
 
-body.is-dragging,
-body.is-dragging * {
-  cursor: grabbing !important;
-  user-select: none !important;
-}
-
 .card.drag-disabled {
   cursor: default;
 }
 
-.card.is-drag-source {
-  opacity: 0.25;
-}
-
-.card-drag-ghost {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 1000;
-  pointer-events: none;
-  margin: 0;
-  background: var(--md-surface-container-lowest);
-  border: 2px solid var(--md-primary);
-  border-radius: var(--shape-md);
-  box-shadow: var(--elev-3);
-  will-change: transform;
-  opacity: 0.97;
+.card.dragging {
+  opacity: 0.45;
+  cursor: grabbing;
 }
 
 .card.merge-target {
