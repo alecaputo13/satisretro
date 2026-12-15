@@ -156,7 +156,7 @@ export function parseBoardCode(input) {
 export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
   const now = Date.now();
   return {
-    owner: ownerId ? { id: ownerId, createdAt: now } : null,
+    owner: ownerId ? { id: ownerId, createdAt: now, generation: 1, updatedAt: now } : null,
     title: { value: initialTitle.trim() || 'Team Retro', updatedAt: ownerId ? now : 0, by: ownerId },
     blurMode: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     hideNames: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
@@ -170,6 +170,10 @@ function mergeOwner(localOwner, remoteOwner) {
   if (!localOwner?.id && !remoteOwner?.id) return null;
   if (!localOwner?.id) return { ...remoteOwner };
   if (!remoteOwner?.id) return { ...localOwner };
+  const localGen = localOwner.generation || 1;
+  const remoteGen = remoteOwner.generation || 1;
+  if (remoteGen > localGen) return { ...remoteOwner };
+  if (localGen > remoteGen) return { ...localOwner };
   if (remoteOwner.createdAt < localOwner.createdAt) return { ...remoteOwner };
   if (remoteOwner.createdAt > localOwner.createdAt) return { ...localOwner };
   return remoteOwner.id < localOwner.id ? { ...remoteOwner } : { ...localOwner };

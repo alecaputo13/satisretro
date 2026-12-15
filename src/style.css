@@ -1332,7 +1332,8 @@ body {
 }
 
 .presence-wrap:hover .presence-notices,
-.presence-wrap:focus-within .presence-notices {
+.presence-wrap:focus-within .presence-notices,
+.presence-wrap.transfer-mode .presence-notices {
   opacity: 0;
   visibility: hidden;
 }
@@ -1768,11 +1769,92 @@ body {
 }
 
 .presence-wrap:hover .presence-popover,
-.presence-wrap:focus-within .presence-popover {
+.presence-wrap:focus-within .presence-popover,
+.presence-wrap.transfer-mode .presence-popover {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+.transfer-owner-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 13px;
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--shape-pill);
+  box-shadow: var(--elev-2);
+  color: var(--md-on-surface-variant);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  pointer-events: auto;
+  transition: background 0.16s var(--ease-expressive), border-color 0.16s, color 0.16s;
+}
+
+.transfer-owner-pill:hover {
+  background: var(--md-surface-container-high);
+  border-color: var(--md-outline);
+  color: var(--md-on-surface);
+}
+
+.transfer-owner-pill.active {
+  background: var(--md-primary-container);
+  border-color: transparent;
+  color: var(--md-on-primary-container);
+}
+
+.transfer-owner-pill .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.presence-transfer-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  margin: 0 -8px;
+  border: none;
+  border-radius: var(--shape-sm);
+  background: transparent;
+  color: var(--md-on-surface);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+
+.presence-transfer-btn:hover {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.presence-transfer-action {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--md-primary);
+  flex-shrink: 0;
+}
+
+.presence-transfer-btn:hover .presence-transfer-action {
+  color: var(--md-on-primary-container);
+}
+
+.presence-empty {
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+  padding: 2px 0;
 }
 
 .presence-popover-title {

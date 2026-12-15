@@ -235,10 +235,17 @@
               <span id="presence-text">Connecting...</span>
             </div>
             <div id="presence-popover" class="presence-popover" role="tooltip">
-              <div class="presence-popover-title">Online users</div>
+              <div id="presence-popover-title" class="presence-popover-title">Online users</div>
               <ul id="presence-list" class="presence-list"></ul>
             </div>
           </div>
+
+          <button id="btn-transfer-owner" class="transfer-owner-pill hidden" type="button" title="Transfer board ownership to another online user">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 18h20l-2-10-5 4-3-6-3 6-5-4-2 10z" />
+            </svg>
+            <span>Change owner</span>
+          </button>
 
           <div id="music-wrap" class="music-wrap hidden" tabindex="0">
             <button id="btn-music" class="music-pill" type="button" title="Board radio">

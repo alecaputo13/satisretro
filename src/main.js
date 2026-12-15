@@ -33,6 +33,7 @@ let knownPeers = new Map(); // key -> display name
 let isReady = false;
 let wasEveryoneReady = false;
 let timerPopoverOpen = false;
+let transferPopoverOpen = false;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
 let timerClearTimeoutId = null;
@@ -66,7 +67,10 @@ const statusDot = document.getElementById('status-dot');
 const presenceWrap = document.getElementById('presence-wrap');
 const presenceNoticesEl = document.getElementById('presence-notices');
 const presenceText = document.getElementById('presence-text');
+const presencePopover = document.getElementById('presence-popover');
+const presencePopoverTitle = document.getElementById('presence-popover-title');
 const presenceListEl = document.getElementById('presence-list');
+const btnTransferOwner = document.getElementById('btn-transfer-owner');
 const btnBlur = document.getElementById('btn-blur');
 const btnHideNames = document.getElementById('btn-hide-names');
 const btnExport = document.getElementById('btn-export');
@@ -616,6 +620,7 @@ async function showLandingScreen() {
   isReady = false;
   wasEveryoneReady = false;
   timerPopoverOpen = false;
+  transferPopoverOpen = false;
   lastTimerUpdatedAt = 0;
   stopAudioPlayback();
   openPickerCardId = null;
@@ -624,6 +629,9 @@ async function showLandingScreen() {
 
   boardView.classList.add('hidden');
   presenceWrap.classList.add('hidden');
+  presenceWrap.classList.remove('transfer-mode');
+  btnTransferOwner.classList.add('hidden');
+  btnTransferOwner.classList.remove('active');
   musicWrap.classList.add('hidden');
   landingScreen.classList.remove('hidden');
   document.title = 'SatisRetro — Ephemeral P2P Team Retro';
@@ -635,9 +643,84 @@ async function showLandingScreen() {
   requestAnimationFrame(() => createBoardTitleInput.focus());
 }
 
+function transferOwnership(targetClientId, targetName) {
+  if (!state || !isOwner(state, clientId)) return;
+  if (!targetClientId || targetClientId === clientId) return;
+
+  const now = Date.now();
+  const nextGen = (state.owner?.generation || 1) + 1;
+  transferPopoverOpen = false;
+
+  commitLocalChange((s) => {
+    s.owner = {
+      id: targetClientId,
+      createdAt: s.owner?.createdAt || now,
+      generation: nextGen,
+      updatedAt: now,
+      transferredBy: clientId,
+    };
+  });
+  updatePresenceUI();
+  showToast(`Ownership transferred to ${targetName || 'teammate'}`);
+}
+
 function renderPresenceList() {
   const ownerId = state?.owner?.id || null;
+  const userIsOwner = Boolean(state && isOwner(state, clientId));
   const selfName = getCurrentUserName() || 'Setting name...';
+
+  if (!userIsOwner) {
+    transferPopoverOpen = false;
+  }
+
+  presenceWrap.classList.toggle('transfer-mode', transferPopoverOpen);
+  btnTransferOwner.classList.toggle('hidden', !state || !userIsOwner);
+  btnTransferOwner.classList.toggle('active', transferPopoverOpen);
+
+  presenceListEl.innerHTML = '';
+
+  if (transferPopoverOpen && userIsOwner) {
+    presencePopoverTitle.textContent = 'Transfer ownership to...';
+    const candidates = remotePeers.filter((p) => p.clientId && p.clientId !== clientId);
+
+    if (candidates.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'presence-empty';
+      li.textContent = 'No other teammates online yet';
+      presenceListEl.appendChild(li);
+      return;
+    }
+
+    for (const peer of candidates) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'presence-transfer-btn';
+
+      const dot = document.createElement('span');
+      dot.className = 'presence-item-dot';
+
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'presence-item-name';
+      nameSpan.textContent = peer.name || 'Joining...';
+
+      const actionSpan = document.createElement('span');
+      actionSpan.className = 'presence-transfer-action';
+      actionSpan.textContent = 'Make owner';
+
+      btn.append(dot, nameSpan, actionSpan);
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        transferOwnership(peer.clientId, peer.name || 'teammate');
+      });
+
+      li.appendChild(btn);
+      presenceListEl.appendChild(li);
+    }
+    return;
+  }
+
+  presencePopoverTitle.textContent = 'Online users';
 
   const users = [
     {
@@ -654,7 +737,6 @@ function renderPresenceList() {
     })),
   ];
 
-  presenceListEl.innerHTML = '';
   for (const user of users) {
     const li = document.createElement('li');
     li.className = 'presence-item';
@@ -710,6 +792,7 @@ function commitLocalChange(mutator) {
 
 function handleRemoteState(remoteState) {
   const hadOwnerBefore = Boolean(state?.owner?.id);
+  const prevOwnerId = state?.owner?.id || null;
   const prevTimerUpdated = state?.timer?.updatedAt || 0;
   const prevTimerEndAt = state?.timer?.endAt ?? null;
   const prevBlur = Boolean(state?.blurMode?.value);
@@ -723,6 +806,7 @@ function handleRemoteState(remoteState) {
     state = merged;
     saveBoardState(roomId, state);
 
+    const nextOwnerId = state.owner?.id || null;
     const nextBlur = Boolean(state.blurMode?.value);
     const nextHideNames = Boolean(state.hideNames?.value);
     const nextStationId = state.music?.stationId || null;
@@ -748,6 +832,14 @@ function handleRemoteState(remoteState) {
     }
 
     if (hadOwnerBefore) {
+      if (nextOwnerId && nextOwnerId !== prevOwnerId) {
+        if (nextOwnerId === clientId) {
+          showToast('You are now the board owner');
+        } else {
+          const newOwnerPeer = remotePeers.find((p) => p.clientId === nextOwnerId);
+          showToast(`${newOwnerPeer?.name || 'Someone'} is now the board owner`);
+        }
+      }
       const timerJustEnded = nextTimerUpdated !== prevTimerUpdated && nextTimerEndAt === 0;
       if (nextBlur !== prevBlur && !timerJustEnded) {
         showToast(nextBlur ? 'Cards are now hidden' : 'All cards revealed');
@@ -784,6 +876,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   editingCardId = null;
   openPickerCardId = null;
   timerPopoverOpen = false;
+  transferPopoverOpen = false;
   isReady = false;
   wasEveryoneReady = false;
   localMuted = true;
@@ -1470,7 +1563,7 @@ function initTheme() {
   }
 }
 
-// Close reaction picker & timer popover on outside click
+// Close reaction picker, timer popover & transfer popover on outside click / Escape
 document.addEventListener('click', () => {
   if (openPickerCardId !== null) {
     openPickerCardId = null;
@@ -1480,7 +1573,33 @@ document.addEventListener('click', () => {
     timerPopoverOpen = false;
     updateTimerUI();
   }
+  if (transferPopoverOpen) {
+    transferPopoverOpen = false;
+    renderPresenceList();
+  }
 });
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (transferPopoverOpen) {
+      transferPopoverOpen = false;
+      renderPresenceList();
+    }
+    if (timerPopoverOpen) {
+      timerPopoverOpen = false;
+      updateTimerUI();
+    }
+  }
+});
+
+btnTransferOwner.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!isOwner(state, clientId)) return;
+  transferPopoverOpen = !transferPopoverOpen;
+  renderPresenceList();
+});
+
+presencePopover.addEventListener('click', (e) => e.stopPropagation());
 
 // Music controls: click toggles mute/unmute with smooth fade; hover shows genre & volume popover
 btnMusic.addEventListener('click', (e) => {
