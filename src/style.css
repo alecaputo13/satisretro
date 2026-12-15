@@ -899,6 +899,7 @@ body {
   align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
+  min-height: 26px;
 }
 
 .card:hover {
@@ -996,6 +997,11 @@ body.is-dragging * {
   pointer-events: none;
 }
 
+.card.blurred .card-controls {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .card-edit-textarea {
   width: 100%;
   min-height: 68px;
@@ -1022,6 +1028,7 @@ body.is-dragging * {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-height: 26px;
 }
 
 .card-author {
