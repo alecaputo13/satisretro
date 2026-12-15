@@ -889,7 +889,7 @@ function handleRemoteState(remoteState) {
         showToast(nextBlur ? 'Cards are now hidden' : 'All cards revealed');
       }
       if (nextHideNames !== prevHideNames) {
-        showToast(nextHideNames ? 'Author names hidden' : 'Author names revealed');
+        showToast(nextHideNames ? 'Author names hidden' : 'Author names shown');
       }
       if (nextStationId !== prevStationId) {
         const station = getStationById(nextStationId);
@@ -1508,15 +1508,15 @@ function render() {
   btnHideNames.querySelector('svg').innerHTML = hideNamesActive ? NAMES_ICONS.hidden : NAMES_ICONS.visible;
   btnHideNames.querySelector('.btn-label').textContent = userIsOwner
     ? hideNamesActive
-      ? 'Reveal names'
+      ? 'Show names'
       : 'Hide names'
     : hideNamesActive
       ? 'Names hidden'
       : 'Names shown';
   btnHideNames.title = userIsOwner
     ? hideNamesActive
-      ? 'Click to reveal author names on cards'
-      : 'Do not show author names on cards'
+      ? 'Click to show author names on cards'
+      : 'Hide author names on cards'
     : hideNamesActive
       ? 'Author names on cards are hidden by the board owner'
       : 'Author names are shown on cards (only the board owner can change this)';
@@ -1885,7 +1885,7 @@ btnHideNames.addEventListener('click', () => {
       by: clientId,
     };
   });
-  showToast(state.hideNames.value ? 'Author names hidden on all cards' : 'Author names revealed on cards');
+  showToast(state.hideNames.value ? 'Author names hidden on all cards' : 'Author names shown on cards');
 });
 
 btnExport.addEventListener('click', async () => {
