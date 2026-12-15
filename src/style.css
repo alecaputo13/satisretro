@@ -30,18 +30,24 @@
   --md-inverse-surface: #392e2b;
   --md-inverse-on-surface: #ffede8;
 
-  /* M3 Expressive Column Accents */
+  /* M3 Expressive Column Accents & Tinted Card Surfaces */
   --md-well: #006c4c;
   --md-well-container: #b4f1d6;
   --md-on-well-container: #002115;
+  --md-well-card: #edfaf4;
+  --md-well-card-border: #bfead7;
 
   --md-improve: #ff3d00;
   --md-improve-container: #ffdbd1;
   --md-on-improve-container: #3b0900;
+  --md-improve-card: #fff1ec;
+  --md-improve-card-border: #f5c9bc;
 
   --md-actions: #0061a4;
   --md-actions-container: #d1e4ff;
   --md-on-actions-container: #001d36;
+  --md-actions-card: #eff6ff;
+  --md-actions-card-border: #c2daf7;
 
   --md-danger: #ba1a1a;
   --md-danger-container: #ffdad6;
@@ -93,14 +99,20 @@
   --md-well: #5ddba8;
   --md-well-container: #005138;
   --md-on-well-container: #b4f1d6;
+  --md-well-card: #13251e;
+  --md-well-card-border: #204537;
 
   --md-improve: #ff8a65;
   --md-improve-container: #731a00;
   --md-on-improve-container: #ffdbd1;
+  --md-improve-card: #291713;
+  --md-improve-card-border: #4f2a20;
 
   --md-actions: #9ecaff;
   --md-actions-container: #00497d;
   --md-on-actions-container: #d1e4ff;
+  --md-actions-card: #131f2e;
+  --md-actions-card-border: #233c59;
 
   --md-danger: #ffb4ab;
   --md-danger-container: #93000a;
@@ -879,6 +891,21 @@ body {
     opacity 0.15s;
 }
 
+.column[data-accent='emerald'] .card {
+  background: var(--md-well-card);
+  border-color: var(--md-well-card-border);
+}
+
+.column[data-accent='amber'] .card {
+  background: var(--md-improve-card);
+  border-color: var(--md-improve-card-border);
+}
+
+.column[data-accent='indigo'] .card {
+  background: var(--md-actions-card);
+  border-color: var(--md-actions-card-border);
+}
+
 .card-top {
   display: flex;
   align-items: flex-start;
@@ -919,18 +946,24 @@ body {
 }
 
 .column[data-accent='emerald'] .card-group {
+  background: var(--md-well-card);
+  border-color: var(--md-well-card-border);
   border-left-color: var(--md-well);
 }
 .column[data-accent='amber'] .card-group {
+  background: var(--md-improve-card);
+  border-color: var(--md-improve-card-border);
   border-left-color: var(--md-improve);
 }
 .column[data-accent='indigo'] .card-group {
+  background: var(--md-actions-card);
+  border-color: var(--md-actions-card-border);
   border-left-color: var(--md-actions);
 }
 
 .card-group .card {
-  background: transparent;
-  border: none;
+  background: transparent !important;
+  border: none !important;
   border-radius: 0;
   box-shadow: none;
 }
