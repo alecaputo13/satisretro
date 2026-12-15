@@ -34,6 +34,7 @@ let isReady = false;
 let timerPopoverOpen = false;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
+let timerClearTimeoutId = null;
 let localMuted = false;
 let localVolume = 0.35;
 let autoplayBlocked = false;
@@ -380,6 +381,26 @@ function updateReadyUI() {
     : 'Mark yourself as ready — when everyone is ready, the timer ends and cards reveal';
 }
 
+function scheduleTimerAutoClear(expectedUpdatedAt) {
+  clearTimeout(timerClearTimeoutId);
+  timerClearTimeoutId = setTimeout(() => {
+    timerClearTimeoutId = null;
+    if (!state || !isOwner(state, clientId)) return;
+    if (state.timer?.endAt !== 0 || state.timer?.updatedAt !== expectedUpdatedAt) return;
+    const now = Date.now();
+    lastTimerUpdatedAt = now;
+    commitLocalChange((s) => {
+      s.timer = {
+        ...(s.timer || { durationSec: 300, autoReveal: true }),
+        endAt: null,
+        updatedAt: now,
+        by: clientId,
+      };
+    });
+    updateTimerUI();
+  }, 3000);
+}
+
 function checkAllReady() {
   if (!state || !isOwner(state, clientId)) return;
   if (!isTimerRunning()) return;
@@ -404,6 +425,7 @@ function checkAllReady() {
   lastTimerUpdatedAt = now;
   setLocalReady(false);
   updateTimerUI();
+  scheduleTimerAutoClear(now);
   showToast('Everyone is ready! Timer ended and all cards revealed');
 }
 
@@ -471,6 +493,7 @@ function handleTimerTick() {
     lastTimerUpdatedAt = now;
     setLocalReady(false);
     updateTimerUI();
+    scheduleTimerAutoClear(now);
     showToast(autoReveal ? "Time's up! All cards revealed" : "Time's up!");
   } else {
     updateTimerUI();
@@ -1410,6 +1433,7 @@ timerPopover.querySelectorAll('.timer-preset').forEach((btn) => {
 
 btnTimerStart.addEventListener('click', () => {
   if (!isOwner(state, clientId)) return;
+  clearTimeout(timerClearTimeoutId);
   const mins = Math.min(60, Math.max(1, parseInt(timerMinutesInput.value, 10) || 5));
   const durationSec = mins * 60;
   const autoReveal = Boolean(timerAutoRevealInput.checked);
@@ -1441,6 +1465,7 @@ btnTimerStart.addEventListener('click', () => {
 
 btnTimerStop.addEventListener('click', () => {
   if (!isOwner(state, clientId)) return;
+  clearTimeout(timerClearTimeoutId);
   const now = Date.now();
   timerPopoverOpen = false;
   lastTimerUpdatedAt = now;
