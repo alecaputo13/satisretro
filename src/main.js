@@ -219,7 +219,7 @@ function updateMusicUI() {
     btnMusic.title = 'Hover to choose a background radio genre';
   } else if (isMutedOrBlocked) {
     musicIcon.innerHTML = VOL_OFF_SVG;
-    musicLabel.textContent = 'Unmute';
+    musicLabel.textContent = station.name;
     btnMusic.title = `Click to unmute ${station.name}`;
   } else {
     musicIcon.innerHTML = EQ_BARS_HTML;
