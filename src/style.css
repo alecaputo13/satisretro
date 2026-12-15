@@ -898,14 +898,34 @@ body {
   cursor: default;
 }
 
-.card.dragging {
-  opacity: 0.45;
-  cursor: grabbing;
+/* SortableJS butter-smooth drag states */
+.sortable-ghost {
+  opacity: 0.35 !important;
+  background: var(--md-primary-container) !important;
+  border: 2px dashed var(--md-primary) !important;
+  box-shadow: none !important;
+}
+
+.sortable-chosen {
+  cursor: grabbing !important;
+}
+
+.sortable-fallback {
+  opacity: 0.98 !important;
+  background: var(--md-surface-container-lowest) !important;
+  border: 2px solid var(--md-primary) !important;
+  border-radius: var(--shape-md) !important;
+  box-shadow: var(--elev-3) !important;
+  transform: rotate(1.5deg) scale(1.02);
+  cursor: grabbing !important;
+  z-index: 1000 !important;
 }
 
 .card.merge-target {
-  border-color: var(--md-primary);
-  box-shadow: 0 0 0 3px var(--md-primary-container);
+  border-color: var(--md-primary) !important;
+  background: var(--md-primary-container) !important;
+  box-shadow: 0 0 0 3px var(--md-primary-container) !important;
+  transform: scale(1.01);
 }
 
 /* Grouped / linked cards on the same topic */
