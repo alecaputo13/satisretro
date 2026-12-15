@@ -21,7 +21,7 @@ export const COLUMNS = [
 
 export const REACTIONS = [
   { key: 'up', emoji: '👍🏼', label: 'Thumbs up' },
-  { key: 'down', emoji: '👎', label: 'Thumbs down' },
+  { key: 'down', emoji: '👎🏼', label: 'Thumbs down' },
   { key: 'funny', emoji: '😂', label: 'Funny' },
   { key: 'party', emoji: '🎉', label: 'Party' },
   { key: 'angry', emoji: '😡', label: 'Angry' },
