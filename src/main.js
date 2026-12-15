@@ -28,6 +28,10 @@ let editingCardId = null;
 let openPickerCardId = null;
 let draggedCardId = null;
 let toastTimer = null;
+let isReady = false;
+let timerPopoverOpen = false;
+let lastTimerUpdatedAt = 0;
+let timerIntervalId = null;
 
 // View containers
 const landingScreen = document.getElementById('landing-screen');
@@ -57,6 +61,18 @@ const btnShare = document.getElementById('btn-share');
 const btnTheme = document.getElementById('btn-theme');
 const toastEl = document.getElementById('toast');
 
+// Timer & Ready refs
+const timerWrap = document.getElementById('timer-wrap');
+const btnTimer = document.getElementById('btn-timer');
+const timerLabel = document.getElementById('timer-label');
+const timerPopover = document.getElementById('timer-popover');
+const timerMinutesInput = document.getElementById('timer-minutes');
+const timerAutoRevealInput = document.getElementById('timer-auto-reveal');
+const btnTimerStart = document.getElementById('btn-timer-start');
+const btnTimerStop = document.getElementById('btn-timer-stop');
+const btnReady = document.getElementById('btn-ready');
+const readyLabel = document.getElementById('ready-label');
+
 // Name modal refs
 const nameModal = document.getElementById('name-modal');
 const nameModalDesc = document.getElementById('name-modal-desc');
@@ -80,7 +96,136 @@ function getSelfProfile() {
   return {
     clientId,
     name: getCurrentUserName() || 'Joining...',
+    ready: isReady,
   };
+}
+
+function formatTime(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const mins = Math.floor(totalSec / 60);
+  const secs = totalSec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function isTimerRunning() {
+  return Boolean(state?.timer?.endAt && state.timer.endAt > Date.now());
+}
+
+function setLocalReady(nextReady) {
+  if (isReady === nextReady) return;
+  isReady = nextReady;
+  updateReadyUI();
+  renderPresenceList();
+  if (roomSync) {
+    roomSync.broadcastProfile(getSelfProfile());
+  }
+}
+
+function updateReadyUI() {
+  const totalOnline = remotePeers.length + 1;
+  const readyCount = (isReady ? 1 : 0) + remotePeers.filter((p) => p.ready).length;
+  btnReady.classList.toggle('is-ready', isReady);
+  readyLabel.textContent = `Ready (${readyCount}/${totalOnline})`;
+  btnReady.title = isReady
+    ? 'You are ready (click to undo)'
+    : 'Mark yourself as ready — when everyone is ready, the timer ends and cards reveal';
+}
+
+function checkAllReady() {
+  if (!state || !isOwner(state, clientId)) return;
+  if (!isTimerRunning()) return;
+  if (!isReady) return;
+  if (remotePeers.some((p) => !p.ready)) return;
+
+  // Everyone online is ready before the timer expired: end timer at 0 and reveal all cards
+  const now = Date.now();
+  commitLocalChange((s) => {
+    s.timer = {
+      ...(s.timer || { durationSec: 300, autoReveal: true }),
+      endAt: 0,
+      updatedAt: now,
+      by: clientId,
+    };
+    s.blurMode = {
+      value: false,
+      updatedAt: now,
+      by: clientId,
+    };
+  });
+  lastTimerUpdatedAt = now;
+  setLocalReady(false);
+  updateTimerUI();
+  showToast('Everyone is ready! Timer ended and all cards revealed');
+}
+
+function updateTimerUI() {
+  if (!state) return;
+  const userIsOwner = isOwner(state, clientId);
+  const timer = state.timer || { endAt: null, durationSec: 300, autoReveal: true };
+  const now = Date.now();
+  const running = Boolean(timer.endAt && timer.endAt > now);
+  const finished = timer.endAt === 0 || (timer.endAt !== null && timer.endAt <= now);
+
+  // Show timer wrap to owner always, and to participants whenever a timer is running or just finished (00:00)
+  const visible = userIsOwner || running || finished;
+  timerWrap.classList.toggle('hidden', !visible);
+  btnTimer.disabled = !userIsOwner;
+
+  btnTimer.classList.remove('running', 'warning', 'finished');
+  if (running) {
+    const remaining = timer.endAt - now;
+    timerLabel.textContent = formatTime(remaining);
+    btnTimer.classList.add(remaining <= 30000 ? 'warning' : 'running');
+    btnTimer.title = timer.autoReveal
+      ? 'Timer running — cards will auto-reveal when time is up'
+      : 'Timer running';
+  } else if (finished) {
+    timerLabel.textContent = '00:00';
+    btnTimer.classList.add('finished');
+    btnTimer.title = userIsOwner ? 'Timer finished — click to set a new timer' : 'Timer finished';
+  } else {
+    timerLabel.textContent = 'Timer';
+    btnTimer.title = 'Set a retro timer for the board';
+  }
+
+  btnTimerStop.classList.toggle('hidden', !running && !finished);
+  btnTimerStop.textContent = running ? 'Stop' : 'Clear';
+  timerPopover.classList.toggle('hidden', !userIsOwner || !timerPopoverOpen);
+}
+
+function handleTimerTick() {
+  if (!state?.timer?.endAt) return;
+  const now = Date.now();
+  if (state.timer.endAt > now) {
+    updateTimerUI();
+    return;
+  }
+
+  // Timer just hit 0
+  if (isOwner(state, clientId) && state.timer.endAt > 0) {
+    const autoReveal = Boolean(state.timer.autoReveal);
+    commitLocalChange((s) => {
+      s.timer = {
+        ...s.timer,
+        endAt: 0,
+        updatedAt: now,
+        by: clientId,
+      };
+      if (autoReveal) {
+        s.blurMode = {
+          value: false,
+          updatedAt: now,
+          by: clientId,
+        };
+      }
+    });
+    lastTimerUpdatedAt = now;
+    setLocalReady(false);
+    updateTimerUI();
+    showToast(autoReveal ? "Time's up! All cards revealed" : "Time's up!");
+  } else {
+    updateTimerUI();
+  }
 }
 
 function openNameModal(isCreator = false) {
@@ -117,6 +262,9 @@ async function showLandingScreen() {
   roomId = '';
   state = null;
   remotePeers = [];
+  isReady = false;
+  timerPopoverOpen = false;
+  lastTimerUpdatedAt = 0;
   openPickerCardId = null;
   editingCardId = null;
   closeNameModal();
@@ -141,11 +289,13 @@ function renderPresenceList() {
       name: selfName,
       isSelf: true,
       isOwner: Boolean(ownerId && ownerId === clientId),
+      ready: isReady,
     },
     ...remotePeers.map((p) => ({
       name: p.name || 'Joining...',
       isSelf: false,
       isOwner: Boolean(ownerId && p.clientId && p.clientId === ownerId),
+      ready: Boolean(p.ready),
     })),
   ];
 
@@ -163,6 +313,12 @@ function renderPresenceList() {
 
     li.append(dot, nameSpan);
 
+    if (user.ready) {
+      const readyTag = document.createElement('span');
+      readyTag.className = 'presence-tag ready';
+      readyTag.textContent = 'ready';
+      li.appendChild(readyTag);
+    }
     if (user.isSelf) {
       const tag = document.createElement('span');
       tag.className = 'presence-tag';
@@ -193,6 +349,7 @@ function updatePresenceUI() {
     presenceText.textContent = `${totalOnline} online`;
   }
   renderPresenceList();
+  updateReadyUI();
 }
 
 function commitLocalChange(mutator) {
@@ -205,14 +362,32 @@ function commitLocalChange(mutator) {
 }
 
 function handleRemoteState(remoteState) {
+  const prevTimerUpdated = state?.timer?.updatedAt || 0;
+  const prevBlur = Boolean(state?.blurMode?.value);
   const before = JSON.stringify(state);
   const merged = mergeBoardState(state, remoteState);
   const after = JSON.stringify(merged);
   if (before !== after) {
     state = merged;
     saveBoardState(roomId, state);
+
+    const nextTimerUpdated = state.timer?.updatedAt || 0;
+    if (nextTimerUpdated !== prevTimerUpdated && nextTimerUpdated !== lastTimerUpdatedAt) {
+      lastTimerUpdatedAt = nextTimerUpdated;
+      // Reset local ready state whenever a new timer starts or ends
+      if (isReady) {
+        setLocalReady(false);
+      }
+      if (state.timer?.endAt === 0) {
+        const revealed = prevBlur && !state.blurMode?.value;
+        showToast(revealed ? 'Timer ended — all cards revealed!' : 'Timer ended!');
+      }
+    }
+
     render();
     renderPresenceList();
+    updateTimerUI();
+    updateReadyUI();
   }
 }
 
@@ -228,9 +403,12 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   roomId = nextRoomId;
   editingCardId = null;
   openPickerCardId = null;
+  timerPopoverOpen = false;
+  isReady = false;
   remotePeers = [];
   connectionStatus = 'connecting';
   state = loadBoardState(roomId, isCreator ? clientId : null, initialTitle);
+  lastTimerUpdatedAt = state.timer?.updatedAt || 0;
   saveBoardState(roomId, state);
 
   // Per-board name: never carries over from another board
@@ -239,6 +417,8 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
 
   render();
   updatePresenceUI();
+  updateTimerUI();
+  updateReadyUI();
 
   if (!boardName) {
     openNameModal(isCreator);
@@ -253,6 +433,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
     onPeersChange: (peersList) => {
       remotePeers = peersList;
       updatePresenceUI();
+      checkAllReady();
     },
     onStatusChange: (status) => {
       connectionStatus = status;
@@ -670,6 +851,9 @@ function render() {
       ? 'Author names on cards are hidden by the board owner'
       : 'Author names are shown on cards (only the board owner can change this)';
 
+  updateTimerUI();
+  updateReadyUI();
+
   const allCards = Object.values(state.cards).filter((c) => !c.deleted);
 
   for (const col of COLUMNS) {
@@ -710,12 +894,85 @@ function applyTheme(theme) {
   localStorage.setItem('satisretro:theme', theme);
 }
 
-// Close reaction picker on outside click
+// Close reaction picker & timer popover on outside click
 document.addEventListener('click', () => {
   if (openPickerCardId !== null) {
     openPickerCardId = null;
     render();
   }
+  if (timerPopoverOpen) {
+    timerPopoverOpen = false;
+    updateTimerUI();
+  }
+});
+
+// Timer popover & controls
+btnTimer.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!isOwner(state, clientId)) return;
+  timerPopoverOpen = !timerPopoverOpen;
+  if (timerPopoverOpen && state?.timer) {
+    timerMinutesInput.value = String(Math.max(1, Math.round((state.timer.durationSec || 300) / 60)));
+    timerAutoRevealInput.checked = Boolean(state.timer.autoReveal);
+  }
+  updateTimerUI();
+});
+
+timerPopover.addEventListener('click', (e) => e.stopPropagation());
+
+timerPopover.querySelectorAll('.timer-preset').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    timerMinutesInput.value = btn.dataset.minutes;
+  });
+});
+
+btnTimerStart.addEventListener('click', () => {
+  if (!isOwner(state, clientId)) return;
+  const mins = Math.min(60, Math.max(1, parseInt(timerMinutesInput.value, 10) || 5));
+  const durationSec = mins * 60;
+  const autoReveal = Boolean(timerAutoRevealInput.checked);
+  const now = Date.now();
+
+  timerPopoverOpen = false;
+  lastTimerUpdatedAt = now;
+  setLocalReady(false);
+
+  commitLocalChange((s) => {
+    s.timer = {
+      endAt: now + durationSec * 1000,
+      durationSec,
+      autoReveal,
+      updatedAt: now,
+      by: clientId,
+    };
+  });
+  updateTimerUI();
+  showToast(`Timer started for ${mins}m${autoReveal ? ' (auto-reveal on)' : ''}`);
+});
+
+btnTimerStop.addEventListener('click', () => {
+  if (!isOwner(state, clientId)) return;
+  const now = Date.now();
+  timerPopoverOpen = false;
+  lastTimerUpdatedAt = now;
+  setLocalReady(false);
+
+  commitLocalChange((s) => {
+    s.timer = {
+      ...(s.timer || { durationSec: 300, autoReveal: true }),
+      endAt: null,
+      updatedAt: now,
+      by: clientId,
+    };
+  });
+  updateTimerUI();
+  showToast('Timer cleared');
+});
+
+// Ready button
+btnReady.addEventListener('click', () => {
+  setLocalReady(!isReady);
+  checkAllReady();
 });
 
 // Landing forms
@@ -887,6 +1144,7 @@ window.addEventListener('hashchange', () => {
 // Boot
 initTheme();
 buildColumnsSkeleton();
+timerIntervalId = setInterval(handleTimerTick, 250);
 
 const existingHash = getRoomIdFromHash();
 if (existingHash) {

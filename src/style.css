@@ -401,6 +401,152 @@ body {
   color: var(--primary);
 }
 
+.presence-tag.ready {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
+/* Timer & Ready controls */
+.timer-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.timer-pill {
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-pill.running {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: transparent;
+}
+
+.timer-pill.warning {
+  background: var(--amber-soft);
+  color: var(--amber);
+  border-color: transparent;
+}
+
+.timer-pill.finished {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  border-color: transparent;
+}
+
+.timer-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 248px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 45;
+}
+
+.timer-popover-title {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-subtle);
+}
+
+.timer-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.timer-preset {
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.timer-preset:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+}
+
+.timer-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.timer-num-input {
+  width: 72px;
+  height: 30px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  outline: none;
+}
+
+.timer-num-input:focus {
+  border-color: var(--primary);
+  background: var(--surface);
+}
+
+.timer-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.timer-checkbox input {
+  accent-color: var(--primary);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.timer-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.timer-actions .btn {
+  flex: 1;
+}
+
+.ready-btn.is-ready {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  border-color: transparent;
+}
+
+.ready-btn.is-ready:hover {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+  filter: brightness(0.96);
+}
+
 .hidden {
   display: none !important;
 }

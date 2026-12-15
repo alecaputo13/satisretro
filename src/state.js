@@ -102,6 +102,7 @@ export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
     title: { value: initialTitle.trim() || 'Team Retro', updatedAt: ownerId ? now : 0 },
     blurMode: { value: false, updatedAt: 0, by: null },
     hideNames: { value: false, updatedAt: 0, by: null },
+    timer: { endAt: null, durationSec: 300, autoReveal: true, updatedAt: 0, by: null },
     cards: {},
   };
 }
@@ -123,6 +124,25 @@ function mergeOwnerSetting(localSetting, remoteSetting, ownerId) {
     (!ownerId || !remoteSetting.by || remoteSetting.by === ownerId)
   ) {
     return { ...remoteSetting };
+  }
+  return base;
+}
+
+function mergeTimer(localTimer, remoteTimer, ownerId) {
+  const base = {
+    endAt: null,
+    durationSec: 300,
+    autoReveal: true,
+    updatedAt: 0,
+    by: null,
+    ...(localTimer || {}),
+  };
+  if (
+    remoteTimer &&
+    remoteTimer.updatedAt > (base.updatedAt || 0) &&
+    (!ownerId || !remoteTimer.by || remoteTimer.by === ownerId)
+  ) {
+    return { ...base, ...remoteTimer };
   }
   return base;
 }
@@ -179,6 +199,7 @@ export function mergeBoardState(local, remote) {
         : { ...local.title },
     blurMode: mergeOwnerSetting(local.blurMode, remote.blurMode, ownerId),
     hideNames: mergeOwnerSetting(local.hideNames, remote.hideNames, ownerId),
+    timer: mergeTimer(local.timer, remote.timer, ownerId),
     cards: {},
   };
 

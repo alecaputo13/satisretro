@@ -55,6 +55,7 @@ export function createRoomSync(
           tabPeers.set(senderTabId, {
             clientId: profile.clientId || null,
             name: profile.name || 'Joining...',
+            ready: Boolean(profile.ready),
           });
           notifyPeers();
         }
@@ -70,6 +71,7 @@ export function createRoomSync(
           tabPeers.set(senderTabId, {
             clientId: profile.clientId || null,
             name: profile.name || 'Joining...',
+            ready: Boolean(profile.ready),
           });
           notifyPeers();
         }
@@ -77,6 +79,7 @@ export function createRoomSync(
         tabPeers.set(senderTabId, {
           clientId: profile.clientId || null,
           name: profile.name || 'Joining...',
+          ready: Boolean(profile.ready),
         });
         notifyPeers();
       } else if (type === 'bye') {
@@ -114,6 +117,7 @@ export function createRoomSync(
       webrtcPeers.set(peerId, {
         clientId: profile.clientId || null,
         name: (profile.name || '').trim() || 'Joining...',
+        ready: Boolean(profile.ready),
       });
       notifyPeers();
     });
@@ -121,7 +125,7 @@ export function createRoomSync(
     room.onPeerJoin(({ peerId }) => {
       if (closed) return;
       if (!webrtcPeers.has(peerId)) {
-        webrtcPeers.set(peerId, { clientId: null, name: 'Joining...' });
+        webrtcPeers.set(peerId, { clientId: null, name: 'Joining...', ready: false });
       }
       notifyPeers();
       // Share our full state and profile with the newly joined peer
