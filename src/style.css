@@ -719,7 +719,7 @@ body {
   width: 100%;
   max-width: 1460px;
   margin: 0 auto;
-  padding: 20px;
+  padding: 20px 20px 76px;
 }
 
 .board-grid {
@@ -1246,20 +1246,26 @@ body.is-dragging * {
    ========================================================================== */
 
 .footer {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  flex-wrap: wrap;
-  padding: 12px 20px;
-  border-top: 1px solid var(--md-outline-variant);
-  background: var(--md-surface-container-low);
+  padding: 14px 20px;
+  background: transparent;
+  border-top: none;
+  pointer-events: none;
 }
 
 .presence-wrap {
   position: relative;
   display: inline-flex;
   outline: none;
+  pointer-events: auto;
 }
 
 .presence-pill {
@@ -1270,13 +1276,14 @@ body.is-dragging * {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--md-on-surface-variant);
-  background: var(--md-surface-container-lowest);
+  background: var(--md-surface-container-low);
   border: 1px solid var(--md-outline-variant);
   border-radius: var(--shape-pill);
-  padding: 5px 12px;
+  padding: 6px 14px;
   white-space: nowrap;
   cursor: default;
-  transition: border-color 0.15s, background 0.15s;
+  box-shadow: var(--elev-2);
+  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
 }
 
 .presence-wrap:hover .presence-pill,
@@ -1410,6 +1417,7 @@ body.is-dragging * {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  pointer-events: auto;
 }
 
 .help-modal-card {
@@ -1492,15 +1500,16 @@ body.is-dragging * {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border-radius: var(--shape-pill);
   border: 1px solid var(--md-outline-variant);
-  background: var(--md-surface-container-lowest);
+  background: var(--md-surface-container-low);
   color: var(--md-on-surface-variant);
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  box-shadow: var(--elev-2);
+  transition: background 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
 
 .theme-switcher:hover .theme-trigger,
@@ -1514,7 +1523,7 @@ body.is-dragging * {
   position: absolute;
   bottom: 0;
   right: 0;
-  height: 34px;
+  height: 36px;
   display: flex;
   align-items: center;
   gap: 2px;
