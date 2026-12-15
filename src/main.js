@@ -488,20 +488,78 @@ function updateCardText(cardId, nextText) {
 }
 
 function deleteCard(cardId) {
+  const now = Date.now();
   commitLocalChange((s) => {
     const card = s.cards[cardId];
     if (!card || card.deleted) return;
+    const oldGroup = card.groupId || null;
     card.deleted = true;
-    card.updatedAt = Date.now();
+    card.groupId = null;
+    card.updatedAt = now;
+    cleanupSingletonGroup(s, oldGroup, now);
   });
+}
+
+function cleanupSingletonGroup(s, groupId, now) {
+  if (!groupId) return;
+  const members = Object.values(s.cards).filter((c) => !c.deleted && c.groupId === groupId);
+  if (members.length === 1) {
+    members[0].groupId = null;
+    members[0].updatedAt = now;
+  }
 }
 
 function moveCard(cardId, targetColumn) {
   const card = state.cards[cardId];
-  if (!card || card.deleted || card.column === targetColumn) return;
+  if (!card || card.deleted) return;
+  const wasGrouped = Boolean(card.groupId);
+  if (card.column === targetColumn && !wasGrouped) return;
+  const now = Date.now();
   commitLocalChange((s) => {
+    const oldGroup = s.cards[cardId].groupId || null;
     s.cards[cardId].column = targetColumn;
-    s.cards[cardId].updatedAt = Date.now();
+    s.cards[cardId].groupId = null;
+    s.cards[cardId].updatedAt = now;
+    cleanupSingletonGroup(s, oldGroup, now);
+  });
+}
+
+function mergeCards(sourceCardId, targetCardId) {
+  if (!sourceCardId || !targetCardId || sourceCardId === targetCardId) return;
+  const source = state.cards[sourceCardId];
+  const target = state.cards[targetCardId];
+  if (!source || !target || source.deleted || target.deleted) return;
+
+  const now = Date.now();
+  commitLocalChange((s) => {
+    const src = s.cards[sourceCardId];
+    const tgt = s.cards[targetCardId];
+    const oldGroup = src.groupId || null;
+    const nextGroup =
+      tgt.groupId ||
+      (crypto.randomUUID ? crypto.randomUUID() : `grp-${now}-${Math.random().toString(36).slice(2, 6)}`);
+
+    tgt.groupId = nextGroup;
+    tgt.updatedAt = now;
+    src.column = tgt.column;
+    src.groupId = nextGroup;
+    src.updatedAt = now;
+
+    if (oldGroup && oldGroup !== nextGroup) {
+      cleanupSingletonGroup(s, oldGroup, now);
+    }
+  });
+}
+
+function unlinkCard(cardId) {
+  const card = state.cards[cardId];
+  if (!card || card.deleted || !card.groupId) return;
+  const now = Date.now();
+  commitLocalChange((s) => {
+    const oldGroup = s.cards[cardId].groupId;
+    s.cards[cardId].groupId = null;
+    s.cards[cardId].updatedAt = now;
+    cleanupSingletonGroup(s, oldGroup, now);
   });
 }
 
@@ -595,7 +653,7 @@ function buildColumnsSkeleton() {
   }
 }
 
-function createCardElement(card) {
+function createCardElement(card, { isGrouped = false } = {}) {
   const el = document.createElement('article');
   const isOwn = card.authorId === clientId;
   // Even the owner cannot see other people's cards (text or name) while blurMode is enabled
@@ -617,10 +675,35 @@ function createCardElement(card) {
     e.dataTransfer.setData('text/plain', card.id);
   });
 
+  el.addEventListener('dragover', (e) => {
+    if (!draggedCardId || draggedCardId === card.id || isBlurred) return;
+    e.preventDefault();
+    e.stopPropagation();
+    el.classList.add('merge-target');
+    document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+  });
+
+  el.addEventListener('dragleave', (e) => {
+    if (!el.contains(e.relatedTarget)) {
+      el.classList.remove('merge-target');
+    }
+  });
+
+  el.addEventListener('drop', (e) => {
+    if (!draggedCardId || draggedCardId === card.id || isBlurred) return;
+    e.preventDefault();
+    e.stopPropagation();
+    el.classList.remove('merge-target');
+    const sourceId = draggedCardId;
+    draggedCardId = null;
+    mergeCards(sourceId, card.id);
+  });
+
   el.addEventListener('dragend', () => {
     draggedCardId = null;
     el.classList.remove('dragging');
     document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+    document.querySelectorAll('.card.merge-target').forEach((c) => c.classList.remove('merge-target'));
   });
 
   if (editingCardId === card.id && !isBlurred) {
@@ -681,6 +764,22 @@ function createCardElement(card) {
   if (!isBlurred) {
     const controls = document.createElement('div');
     controls.className = 'card-controls';
+
+    if (isGrouped) {
+      const unlinkBtn = document.createElement('button');
+      unlinkBtn.type = 'button';
+      unlinkBtn.className = 'card-btn';
+      unlinkBtn.title = 'Unlink from group';
+      unlinkBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18.84 12.25l1.72-1.71a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+          <path d="M5.17 11.75l-1.71 1.71a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+          <line x1="2" y1="2" x2="22" y2="22"></line>
+        </svg>
+      `;
+      unlinkBtn.addEventListener('click', () => unlinkCard(card.id));
+      controls.appendChild(unlinkBtn);
+    }
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
@@ -878,8 +977,25 @@ function render() {
       empty.textContent = 'No cards yet';
       listEl.appendChild(empty);
     } else {
+      const rendered = new Set();
       for (const card of colCards) {
-        listEl.appendChild(createCardElement(card));
+        if (rendered.has(card.id)) continue;
+        const groupPeers = card.groupId
+          ? colCards.filter((c) => c.groupId === card.groupId)
+          : [card];
+
+        if (groupPeers.length > 1) {
+          const groupEl = document.createElement('div');
+          groupEl.className = 'card-group';
+          for (const member of groupPeers) {
+            rendered.add(member.id);
+            groupEl.appendChild(createCardElement(member, { isGrouped: true }));
+          }
+          listEl.appendChild(groupEl);
+        } else {
+          rendered.add(card.id);
+          listEl.appendChild(createCardElement(card, { isGrouped: false }));
+        }
       }
     }
   }

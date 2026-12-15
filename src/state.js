@@ -307,7 +307,8 @@ export function exportBoardToMarkdown(state) {
     if (colCards.length === 0) {
       lines.push('_No cards_');
     } else {
-      for (const card of colCards) {
+      const rendered = new Set();
+      const formatCard = (card) => {
         const reactionSummary = REACTIONS.map((r) => {
           const n = countReaction(card, r.key);
           return n > 0 ? `${r.emoji}${n}` : '';
@@ -317,7 +318,25 @@ export function exportBoardToMarkdown(state) {
         const reactionTag = reactionSummary ? ` [${reactionSummary}]` : '';
         const authorTag = !hideNames && card.authorName ? ` — *${card.authorName}*` : '';
         const text = card.text.replace(/\n+/g, ' ').trim();
-        lines.push(`- ${text}${reactionTag}${authorTag}`);
+        return `${text}${reactionTag}${authorTag}`;
+      };
+
+      for (const card of colCards) {
+        if (rendered.has(card.id)) continue;
+        const peers = card.groupId
+          ? colCards.filter((c) => c.groupId === card.groupId)
+          : [card];
+        if (peers.length > 1) {
+          lines.push(`- ${formatCard(peers[0])}`);
+          rendered.add(peers[0].id);
+          for (let i = 1; i < peers.length; i++) {
+            lines.push(`  - ${formatCard(peers[i])}`);
+            rendered.add(peers[i].id);
+          }
+        } else {
+          lines.push(`- ${formatCard(card)}`);
+          rendered.add(card.id);
+        }
       }
     }
     lines.push('');

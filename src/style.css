@@ -1001,6 +1001,54 @@ body {
   cursor: grabbing;
 }
 
+.card.merge-target {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft);
+}
+
+/* Grouped / linked cards on the same topic */
+.card-group {
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-md);
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--shadow-sm);
+}
+
+.column[data-accent='emerald'] .card-group {
+  border-left-color: var(--emerald);
+}
+.column[data-accent='amber'] .card-group {
+  border-left-color: var(--amber);
+}
+.column[data-accent='indigo'] .card-group {
+  border-left-color: var(--indigo);
+}
+
+.card-group .card {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.card-group .card:hover {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.card-group .card + .card {
+  border-top: 1px dashed var(--border);
+}
+
+.card-group .card.merge-target {
+  background: var(--primary-soft);
+  box-shadow: none;
+}
+
 .card-body {
   flex: 1;
   font-size: 13.5px;
