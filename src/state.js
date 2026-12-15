@@ -19,6 +19,15 @@ export const COLUMNS = [
   },
 ];
 
+export const REACTIONS = [
+  { key: 'up', emoji: '👍', label: 'Thumbs up' },
+  { key: 'down', emoji: '👎', label: 'Thumbs down' },
+  { key: 'funny', emoji: '😂', label: 'Funny' },
+  { key: 'party', emoji: '🎉', label: 'Party' },
+  { key: 'angry', emoji: '😡', label: 'Angry' },
+  { key: 'joy', emoji: '😊', label: 'Joy' },
+];
+
 const STORAGE_PREFIX = 'satisretro:board:';
 const NAME_PREFIX = 'satisretro:name:';
 const BOARD_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
@@ -78,10 +87,19 @@ export function generateRoomId() {
   return `${adj}-${noun}-${rand}`;
 }
 
-export function createEmptyState(ownerId = null) {
+export function parseBoardCode(input) {
+  const trimmed = (input || '').trim();
+  if (!trimmed) return '';
+  const hashIdx = trimmed.lastIndexOf('#');
+  const candidate = (hashIdx >= 0 ? trimmed.slice(hashIdx + 1) : trimmed).replace(/^\/+/, '').trim();
+  return /^[a-zA-Z0-9_-]{4,64}$/.test(candidate) ? candidate : '';
+}
+
+export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
+  const now = Date.now();
   return {
-    owner: ownerId ? { id: ownerId, createdAt: Date.now() } : null,
-    title: { value: 'Team Retro', updatedAt: 0 },
+    owner: ownerId ? { id: ownerId, createdAt: now } : null,
+    title: { value: initialTitle.trim() || 'Team Retro', updatedAt: ownerId ? now : 0 },
     blurMode: { value: false, updatedAt: 0, by: null },
     hideNames: { value: false, updatedAt: 0, by: null },
     cards: {},
@@ -109,6 +127,30 @@ function mergeOwnerSetting(localSetting, remoteSetting, ownerId) {
   return base;
 }
 
+function mergeReactions(localReactions = {}, remoteReactions = {}) {
+  const merged = {};
+  const keys = new Set([...Object.keys(localReactions), ...Object.keys(remoteReactions)]);
+
+  for (const key of keys) {
+    const lMap = localReactions[key] || {};
+    const rMap = remoteReactions[key] || {};
+    const users = new Set([...Object.keys(lMap), ...Object.keys(rMap)]);
+    merged[key] = {};
+    for (const userId of users) {
+      const lv = lMap[userId];
+      const rv = rMap[userId];
+      if (!lv) {
+        merged[key][userId] = { ...rv };
+      } else if (!rv) {
+        merged[key][userId] = { ...lv };
+      } else {
+        merged[key][userId] = rv.updatedAt >= lv.updatedAt ? { ...rv } : { ...lv };
+      }
+    }
+  }
+  return merged;
+}
+
 export function mergeCard(localCard, remoteCard) {
   if (!localCard) return structuredClone(remoteCard);
   if (!remoteCard) return structuredClone(localCard);
@@ -119,26 +161,7 @@ export function mergeCard(localCard, remoteCard) {
       (remoteCard.deleted !== localCard.deleted ? remoteCard.deleted : remoteCard.text > localCard.text));
 
   const base = remoteWins ? structuredClone(remoteCard) : structuredClone(localCard);
-
-  const mergedVotes = {};
-  const voterIds = new Set([
-    ...Object.keys(localCard.votes || {}),
-    ...Object.keys(remoteCard.votes || {}),
-  ]);
-
-  for (const voterId of voterIds) {
-    const lv = localCard.votes?.[voterId];
-    const rv = remoteCard.votes?.[voterId];
-    if (!lv) {
-      mergedVotes[voterId] = { ...rv };
-    } else if (!rv) {
-      mergedVotes[voterId] = { ...lv };
-    } else {
-      mergedVotes[voterId] = rv.updatedAt >= lv.updatedAt ? { ...rv } : { ...lv };
-    }
-  }
-
-  base.votes = mergedVotes;
+  base.reactions = mergeReactions(localCard.reactions, remoteCard.reactions);
   return base;
 }
 
@@ -175,17 +198,18 @@ export function isOwner(state, clientId) {
   return Boolean(state?.owner?.id && state.owner.id === clientId);
 }
 
-export function countVotes(card) {
-  if (!card?.votes) return 0;
+export function countReaction(card, reactionKey) {
+  const map = card?.reactions?.[reactionKey];
+  if (!map) return 0;
   let count = 0;
-  for (const v of Object.values(card.votes)) {
-    if (v?.active) count++;
+  for (const entry of Object.values(map)) {
+    if (entry?.active) count++;
   }
   return count;
 }
 
-export function hasVoted(card, clientId) {
-  return Boolean(card?.votes?.[clientId]?.active);
+export function hasReacted(card, reactionKey, clientId) {
+  return Boolean(card?.reactions?.[reactionKey]?.[clientId]?.active);
 }
 
 export function purgeExpiredBoards() {
@@ -209,19 +233,19 @@ export function purgeExpiredBoards() {
   }
 }
 
-export function loadBoardState(roomId, ownerIdIfNew = null) {
+export function loadBoardState(roomId, ownerIdIfNew = null, initialTitle = 'Team Retro') {
   purgeExpiredBoards();
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + roomId);
-    if (!raw) return createEmptyState(ownerIdIfNew);
+    if (!raw) return createEmptyState(ownerIdIfNew, initialTitle);
     const parsed = JSON.parse(raw);
     if (!parsed?.state || Date.now() - parsed.savedAt > BOARD_TTL_MS) {
       localStorage.removeItem(STORAGE_PREFIX + roomId);
-      return createEmptyState(ownerIdIfNew);
+      return createEmptyState(ownerIdIfNew, initialTitle);
     }
     return mergeBoardState(createEmptyState(null), parsed.state);
   } catch {
-    return createEmptyState(ownerIdIfNew);
+    return createEmptyState(ownerIdIfNew, initialTitle);
   }
 }
 
@@ -244,18 +268,23 @@ export function exportBoardToMarkdown(state) {
   for (const col of COLUMNS) {
     const colCards = Object.values(state.cards)
       .filter((c) => !c.deleted && c.column === col.id)
-      .sort((a, b) => countVotes(b) - countVotes(a) || a.createdAt - b.createdAt);
+      .sort((a, b) => a.createdAt - b.createdAt);
 
     lines.push(`## ${col.title}`);
     if (colCards.length === 0) {
       lines.push('_No cards_');
     } else {
       for (const card of colCards) {
-        const votes = countVotes(card);
-        const voteTag = votes > 0 ? ` (+${votes})` : '';
+        const reactionSummary = REACTIONS.map((r) => {
+          const n = countReaction(card, r.key);
+          return n > 0 ? `${r.emoji}${n}` : '';
+        })
+          .filter(Boolean)
+          .join(' ');
+        const reactionTag = reactionSummary ? ` [${reactionSummary}]` : '';
         const authorTag = !hideNames && card.authorName ? ` — *${card.authorName}*` : '';
         const text = card.text.replace(/\n+/g, ' ').trim();
-        lines.push(`- ${text}${voteTag}${authorTag}`);
+        lines.push(`- ${text}${reactionTag}${authorTag}`);
       }
     }
     lines.push('');

@@ -22,108 +22,192 @@
   </head>
   <body>
     <div id="app">
-      <header class="topbar">
-        <div class="topbar-left">
-          <div class="brand" title="SatisRetro">
-            <span class="brand-logo" aria-hidden="true">
-              <span class="bar bar-1"></span>
-              <span class="bar bar-2"></span>
-              <span class="bar bar-3"></span>
-            </span>
-            <span class="brand-name">SatisRetro</span>
-          </div>
-          <span class="divider" aria-hidden="true">/</span>
-          <input
-            id="board-title"
-            class="board-title-input"
-            type="text"
-            value="Team Retro"
-            maxlength="60"
-            aria-label="Board title"
-            placeholder="Board title..."
-          />
-          <div class="presence-wrap" tabindex="0">
-            <div id="presence-pill" class="presence-pill">
-              <span id="status-dot" class="status-dot connecting"></span>
-              <span id="presence-text">Connecting...</span>
+      <!-- Landing screen (shown when no board code is in the URL) -->
+      <section id="landing-screen" class="landing-screen hidden" aria-label="Start or join a retro board">
+        <div class="landing-inner">
+          <div class="landing-hero">
+            <div class="landing-brand">
+              <span class="brand-logo brand-logo-lg" aria-hidden="true">
+                <span class="bar bar-1"></span>
+                <span class="bar bar-2"></span>
+                <span class="bar bar-3"></span>
+              </span>
+              <h1>SatisRetro</h1>
             </div>
-            <div id="presence-popover" class="presence-popover" role="tooltip">
-              <div class="presence-popover-title">Online users</div>
-              <ul id="presence-list" class="presence-list"></ul>
+            <p class="landing-subtitle">
+              Simple, ephemeral team retrospectives synced peer-to-peer. No login, no database.
+            </p>
+          </div>
+
+          <div class="landing-grid">
+            <div class="landing-card">
+              <h2>Create a new board</h2>
+              <p class="landing-card-desc">
+                Start a fresh retro board and share the link or code with your team.
+              </p>
+              <form id="create-board-form" class="landing-form">
+                <label class="field">
+                  <span class="field-label">Board name</span>
+                  <input
+                    id="create-board-title"
+                    class="modal-input"
+                    type="text"
+                    maxlength="60"
+                    placeholder="e.g. Sprint 42 Retro"
+                    required
+                  />
+                </label>
+                <label class="field">
+                  <span class="field-label">Your name</span>
+                  <input
+                    id="create-user-name"
+                    class="modal-input"
+                    type="text"
+                    maxlength="32"
+                    placeholder="e.g. Alex"
+                    required
+                  />
+                </label>
+                <button class="btn btn-primary modal-submit" type="submit">
+                  Create board
+                </button>
+              </form>
+            </div>
+
+            <div class="landing-card">
+              <h2>Join an existing board</h2>
+              <p class="landing-card-desc">
+                Enter the board code (the part after <code>#</code> in the link) or paste the full link.
+              </p>
+              <form id="join-board-form" class="landing-form">
+                <label class="field">
+                  <span class="field-label">Board code</span>
+                  <input
+                    id="join-board-code"
+                    class="modal-input"
+                    type="text"
+                    maxlength="200"
+                    placeholder="e.g. swift-otter-a1b2"
+                    required
+                  />
+                </label>
+                <label class="field">
+                  <span class="field-label">Your name</span>
+                  <input
+                    id="join-user-name"
+                    class="modal-input"
+                    type="text"
+                    maxlength="32"
+                    placeholder="e.g. Sam"
+                    required
+                  />
+                </label>
+                <button class="btn btn-ghost modal-submit" type="submit">
+                  Join board
+                </button>
+              </form>
             </div>
           </div>
         </div>
+      </section>
 
-        <div class="topbar-right">
-          <label class="name-input-wrap" title="Your display name (required)">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-              <circle cx="12" cy="7" r="4" />
-            </svg>
+      <!-- Active board view -->
+      <div id="board-view" class="board-view hidden">
+        <header class="topbar">
+          <div class="topbar-left">
+            <a id="brand-home" class="brand" href="./" title="SatisRetro Home">
+              <span class="brand-logo" aria-hidden="true">
+                <span class="bar bar-1"></span>
+                <span class="bar bar-2"></span>
+                <span class="bar bar-3"></span>
+              </span>
+              <span class="brand-name">SatisRetro</span>
+            </a>
+            <span class="divider" aria-hidden="true">/</span>
             <input
-              id="author-name"
+              id="board-title"
+              class="board-title-input"
               type="text"
-              maxlength="32"
-              placeholder="Your name"
-              aria-label="Your display name"
+              value="Team Retro"
+              maxlength="60"
+              aria-label="Board title"
+              placeholder="Board title..."
             />
-          </label>
+            <div class="presence-wrap" tabindex="0">
+              <div id="presence-pill" class="presence-pill">
+                <span id="status-dot" class="status-dot connecting"></span>
+                <span id="presence-text">Connecting...</span>
+              </div>
+              <div id="presence-popover" class="presence-popover" role="tooltip">
+                <div class="presence-popover-title">Online users</div>
+                <ul id="presence-list" class="presence-list"></ul>
+              </div>
+            </div>
+          </div>
 
-          <button id="btn-blur" class="btn btn-ghost" type="button" title="Blur other people's cards while writing">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            <span class="btn-label">Hide others</span>
-          </button>
+          <div class="topbar-right">
+            <label class="name-input-wrap" title="Your display name for this board">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <input
+                id="author-name"
+                type="text"
+                maxlength="32"
+                placeholder="Your name"
+                aria-label="Your display name"
+              />
+            </label>
 
-          <button id="btn-hide-names" class="btn btn-ghost" type="button" title="Hide author names on all cards">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-              <circle cx="8.5" cy="7" r="4" />
-              <line x1="18" y1="8" x2="23" y2="13" />
-              <line x1="23" y1="8" x2="18" y2="13" />
-            </svg>
-            <span class="btn-label">Hide names</span>
-          </button>
+            <button id="btn-blur" class="btn btn-ghost" type="button" title="Blur other people's cards while writing">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span class="btn-label">Hide others</span>
+            </button>
 
-          <button id="btn-sort" class="btn btn-ghost" type="button" title="Sort cards by votes">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 19V5M5 12l7-7 7 7" />
-            </svg>
-            <span class="btn-label">Top voted</span>
-          </button>
+            <button id="btn-hide-names" class="btn btn-ghost" type="button" title="Hide author names on all cards">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="8.5" cy="7" r="4" />
+                <line x1="18" y1="8" x2="23" y2="13" />
+                <line x1="23" y1="8" x2="18" y2="13" />
+              </svg>
+              <span class="btn-label">Hide names</span>
+            </button>
 
-          <button id="btn-export" class="btn btn-ghost" type="button" title="Copy board summary as Markdown">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            <span class="btn-label">Export</span>
-          </button>
+            <button id="btn-export" class="btn btn-ghost" type="button" title="Copy board summary as Markdown">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+              </svg>
+              <span class="btn-label">Copy markdown</span>
+            </button>
 
-          <button id="btn-new" class="btn btn-ghost" type="button" title="Create a fresh board">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <line x1="12" y1="5" x2="12" y2="19" />
-              <line x1="5" y1="12" x2="19" y2="12" />
-            </svg>
-            <span class="btn-label">New</span>
-          </button>
+            <button id="btn-new" class="btn btn-ghost" type="button" title="Open a new board in a new tab">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+              <span class="btn-label">New</span>
+            </button>
 
-          <button id="btn-share" class="btn btn-primary" type="button">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-            </svg>
-            <span>Share link</span>
-          </button>
-        </div>
-      </header>
+            <button id="btn-share" class="btn btn-primary" type="button">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span>Share link</span>
+            </button>
+          </div>
+        </header>
 
-      <main class="board-container">
-        <div id="board" class="board-grid" aria-label="Retrospective columns"></div>
-      </main>
+        <main class="board-container">
+          <div id="board" class="board-grid" aria-label="Retrospective columns"></div>
+        </main>
+      </div>
 
       <footer class="footer">
         <div class="footer-info">
@@ -150,7 +234,7 @@
           <h2 id="name-modal-title">Welcome to SatisRetro</h2>
         </div>
         <p id="name-modal-desc" class="modal-desc">
-          Enter your name to join the board so teammates know who's online.
+          Enter your name to join this board so teammates know who's online.
         </p>
         <form id="name-modal-form" class="modal-form">
           <input
