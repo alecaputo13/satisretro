@@ -170,6 +170,18 @@
             </button>
           </div>
 
+          <div class="topbar-center">
+            <input
+              id="board-title"
+              class="board-title-input"
+              type="text"
+              value="Team Retro"
+              maxlength="60"
+              aria-label="Board title"
+              placeholder="Board title..."
+            />
+          </div>
+
           <div class="topbar-right">
             <button id="btn-blur" class="btn btn-ghost" type="button" title="Blur other people's cards while writing">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -208,17 +220,6 @@
         </header>
 
         <main class="board-container">
-          <div class="board-title-bar">
-            <input
-              id="board-title"
-              class="board-title-input"
-              type="text"
-              value="Team Retro"
-              maxlength="60"
-              aria-label="Board title"
-              placeholder="Board title..."
-            />
-          </div>
           <div id="board" class="board-grid" aria-label="Retrospective columns"></div>
         </main>
       </div>
