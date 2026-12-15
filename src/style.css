@@ -375,19 +375,21 @@ body {
 .name-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: var(--md-secondary-container);
-  color: var(--md-on-secondary-container);
-  border-radius: var(--shape-pill);
-  padding: 0 14px;
-  height: 38px;
+  gap: 7px;
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  padding: 0 12px 0 2px;
+  margin-right: 2px;
+  height: 28px;
+  border-right: 1px solid var(--md-outline-variant);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
   user-select: none;
 }
 
 .name-badge-text {
+  color: var(--md-on-surface);
   max-width: 130px;
   overflow: hidden;
   text-overflow: ellipsis;
