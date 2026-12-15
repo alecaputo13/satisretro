@@ -279,15 +279,27 @@ body {
   font-weight: 500;
 }
 
-.board-title-text {
+.board-title-input {
+  font: inherit;
   font-weight: 600;
   font-size: 15px;
   color: var(--text);
-  padding: 5px 4px;
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  padding: 5px 8px;
+  width: 170px;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.board-title-input:hover {
+  background: var(--surface-muted);
+}
+
+.board-title-input:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--primary);
 }
 
 .presence-wrap {
@@ -671,35 +683,27 @@ body {
   }
 }
 
-.name-input-wrap {
+.name-badge {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   background: var(--surface-muted);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0 9px;
+  padding: 0 10px;
   height: 34px;
   color: var(--text-muted);
-}
-
-.name-input-wrap:focus-within {
-  border-color: var(--primary);
-  background: var(--surface);
-}
-
-.name-input-wrap input {
-  font: inherit;
   font-size: 13px;
-  color: var(--text);
-  background: transparent;
-  border: none;
-  outline: none;
-  width: 105px;
+  font-weight: 500;
+  user-select: none;
 }
 
-.name-input-wrap input::placeholder {
-  color: var(--text-subtle);
+.name-badge-text {
+  color: var(--text);
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Buttons */
@@ -1287,7 +1291,7 @@ body {
   .btn-label {
     display: none;
   }
-  .board-title-text {
-    max-width: 140px;
+  .board-title-input {
+    width: 130px;
   }
 }

@@ -123,7 +123,15 @@
               <span class="brand-name">SatisRetro</span>
             </a>
             <span class="divider" aria-hidden="true">/</span>
-            <span id="board-title" class="board-title-text">Team Retro</span>
+            <input
+              id="board-title"
+              class="board-title-input"
+              type="text"
+              value="Team Retro"
+              maxlength="60"
+              aria-label="Board title"
+              placeholder="Board title..."
+            />
             <div class="presence-wrap" tabindex="0">
               <div id="presence-pill" class="presence-pill">
                 <span id="status-dot" class="status-dot connecting"></span>
@@ -175,19 +183,13 @@
           </div>
 
           <div class="topbar-right">
-            <label class="name-input-wrap" title="Your display name for this board">
+            <div class="name-badge" title="Your name for this board">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                 <circle cx="12" cy="7" r="4" />
               </svg>
-              <input
-                id="author-name"
-                type="text"
-                maxlength="32"
-                placeholder="Your name"
-                aria-label="Your display name"
-              />
-            </label>
+              <span id="author-name" class="name-badge-text"></span>
+            </div>
 
             <button id="btn-blur" class="btn btn-ghost" type="button" title="Blur other people's cards while writing">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">

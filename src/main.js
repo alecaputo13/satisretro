@@ -48,8 +48,8 @@ const joinUserNameInput = document.getElementById('join-user-name');
 // Board DOM refs
 const brandHome = document.getElementById('brand-home');
 const boardEl = document.getElementById('board');
-const titleEl = document.getElementById('board-title');
-const authorInput = document.getElementById('author-name');
+const titleInput = document.getElementById('board-title');
+const authorNameEl = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
 const presenceText = document.getElementById('presence-text');
 const presenceListEl = document.getElementById('presence-list');
@@ -89,7 +89,7 @@ function showToast(message) {
 }
 
 function getCurrentUserName() {
-  return authorInput.value.trim() || getSavedBoardName(roomId);
+  return getSavedBoardName(roomId);
 }
 
 function getSelfProfile() {
@@ -413,7 +413,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
 
   // Per-board name: never carries over from another board
   const boardName = getSavedBoardName(roomId);
-  authorInput.value = boardName;
+  authorNameEl.textContent = boardName || '—';
 
   render();
   updatePresenceUI();
@@ -807,8 +807,9 @@ function render() {
   if (!state) return;
 
   const boardTitle = state.title?.value || 'Team Retro';
-  titleEl.textContent = boardTitle;
-  titleEl.title = boardTitle;
+  if (document.activeElement !== titleInput) {
+    titleInput.value = boardTitle;
+  }
   document.title = `${boardTitle} — SatisRetro`;
 
   const userIsOwner = isOwner(state, clientId);
@@ -1026,7 +1027,7 @@ nameModalForm.addEventListener('submit', (e) => {
     return;
   }
   saveBoardName(roomId, name);
-  authorInput.value = name;
+  authorNameEl.textContent = name;
   closeNameModal();
   renderPresenceList();
   if (roomSync) {
@@ -1035,26 +1036,11 @@ nameModalForm.addEventListener('submit', (e) => {
 });
 
 // Wire topbar events
-authorInput.addEventListener('input', () => {
-  const trimmed = authorInput.value.trim();
-  if (trimmed) {
-    saveBoardName(roomId, trimmed);
-    renderPresenceList();
-    if (roomSync) {
-      roomSync.broadcastProfile(getSelfProfile());
-    }
-  }
-});
-
-authorInput.addEventListener('blur', () => {
-  if (!authorInput.value.trim()) {
-    const saved = getSavedBoardName(roomId);
-    if (saved) {
-      authorInput.value = saved;
-    } else {
-      openNameModal(isOwner(state, clientId));
-    }
-  }
+titleInput.addEventListener('input', () => {
+  const value = titleInput.value;
+  commitLocalChange((s) => {
+    s.title = { value, updatedAt: Date.now() };
+  });
 });
 
 btnBlur.addEventListener('click', () => {
