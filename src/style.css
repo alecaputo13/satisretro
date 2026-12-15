@@ -1690,73 +1690,79 @@ body {
   pointer-events: auto;
 }
 
-.help-modal-card {
-  max-width: 540px;
-  max-height: 85vh;
-  overflow-y: auto;
-}
-
-.help-modal-header {
-  justify-content: space-between;
-}
-
-.help-modal-title-wrap {
-  display: flex;
+.help-switcher {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  outline: none;
 }
 
-.help-sections {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.help-section {
-  background: var(--md-surface-container-low);
+.help-popover {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  width: 310px;
+  max-width: calc(100vw - 32px);
+  background: var(--md-surface-container-high);
   border: 1px solid var(--md-outline-variant);
-  border-radius: var(--shape-md);
+  border-radius: var(--shape-lg);
+  box-shadow: var(--elev-3);
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.16s var(--ease-expressive), transform 0.16s var(--ease-expressive), visibility 0.16s;
+  pointer-events: none;
+  z-index: 45;
 }
 
-.help-section h3 {
-  margin: 0;
+.help-popover::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 12px;
+}
+
+.help-switcher:hover .help-popover,
+.help-switcher:focus-within .help-popover {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.help-popover-title {
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--md-on-surface);
 }
 
-.help-section p,
-.help-section li {
+.help-popover p,
+.help-popover li {
   margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: 12.5px;
+  line-height: 1.48;
   color: var(--md-on-surface-variant);
 }
 
-.help-section ul {
+.help-popover ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 16px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
-.help-section strong {
+.help-popover strong {
   color: var(--md-on-surface);
-}
-
-.help-section code {
-  font-size: 12px;
-  padding: 1px 5px;
-  border-radius: 6px;
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
-  font-weight: 600;
 }
 
 .theme-switcher {

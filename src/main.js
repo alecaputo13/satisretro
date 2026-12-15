@@ -71,9 +71,6 @@ const btnShare = document.getElementById('btn-share');
 const btnThemeCurrent = document.getElementById('btn-theme-current');
 const themeCurrentIcon = document.getElementById('theme-current-icon');
 const themeOptButtons = document.querySelectorAll('.theme-opt');
-const btnHelp = document.getElementById('btn-help');
-const helpModal = document.getElementById('help-modal');
-const btnHelpClose = document.getElementById('btn-help-close');
 const toastEl = document.getElementById('toast');
 
 // Music refs
@@ -1603,27 +1600,6 @@ btnThemeCurrent.addEventListener('click', () => {
   const order = ['auto', 'light', 'dark'];
   const next = order[(order.indexOf(themePreference) + 1) % order.length];
   applyTheme(next);
-});
-
-// Help modal
-btnHelp.addEventListener('click', () => {
-  helpModal.classList.remove('hidden');
-});
-
-btnHelpClose.addEventListener('click', () => {
-  helpModal.classList.add('hidden');
-});
-
-helpModal.addEventListener('click', (e) => {
-  if (e.target === helpModal) {
-    helpModal.classList.add('hidden');
-  }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !helpModal.classList.contains('hidden')) {
-    helpModal.classList.add('hidden');
-  }
 });
 
 window.addEventListener('hashchange', () => {
