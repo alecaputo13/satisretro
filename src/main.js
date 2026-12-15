@@ -1809,12 +1809,17 @@ joinBoardForm.addEventListener('submit', (e) => {
     joinBoardCodeInput.focus();
     return;
   }
-  if (!userName) {
-    joinUserNameInput.focus();
-    return;
+
+  // If the user already has a cached name for this board, keep their original name
+  const existingName = getSavedBoardName(code);
+  if (!existingName) {
+    if (!userName) {
+      joinUserNameInput.focus();
+      return;
+    }
+    saveBoardName(code, userName);
   }
 
-  saveBoardName(code, userName);
   setRoomHash(code, true);
   joinBoard(code, { isCreator: false });
 });
@@ -1827,8 +1832,12 @@ nameModalForm.addEventListener('submit', (e) => {
     nameModalInput.focus();
     return;
   }
-  saveBoardName(roomId, name);
-  authorNameEl.textContent = name;
+  const existingName = getSavedBoardName(roomId);
+  const finalName = existingName || name;
+  if (!existingName) {
+    saveBoardName(roomId, finalName);
+  }
+  authorNameEl.textContent = finalName;
   closeNameModal();
   renderPresenceList();
   if (roomSync) {
