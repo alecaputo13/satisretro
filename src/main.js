@@ -1329,13 +1329,16 @@ const NAMES_ICONS = {
 function render() {
   if (!state) return;
 
+  const userIsOwner = isOwner(state, clientId);
   const boardTitle = state.title?.value || 'Team Retro';
+  titleInput.readOnly = !userIsOwner;
+  titleInput.tabIndex = userIsOwner ? 0 : -1;
+  titleInput.classList.toggle('readonly', !userIsOwner);
   if (document.activeElement !== titleInput) {
     titleInput.value = boardTitle;
   }
   document.title = `${boardTitle} — SatisRetro`;
 
-  const userIsOwner = isOwner(state, clientId);
   const blurActive = Boolean(state.blurMode?.value);
   const hideNamesActive = Boolean(state.hideNames?.value);
 
@@ -1658,9 +1661,10 @@ nameModalForm.addEventListener('submit', (e) => {
 
 // Wire topbar events
 titleInput.addEventListener('input', () => {
+  if (!isOwner(state, clientId)) return;
   const value = titleInput.value;
   commitLocalChange((s) => {
-    s.title = { value, updatedAt: Date.now() };
+    s.title = { value, updatedAt: Date.now(), by: clientId };
   });
 });
 

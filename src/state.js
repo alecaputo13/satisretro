@@ -157,7 +157,7 @@ export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
   const now = Date.now();
   return {
     owner: ownerId ? { id: ownerId, createdAt: now } : null,
-    title: { value: initialTitle.trim() || 'Team Retro', updatedAt: ownerId ? now : 0 },
+    title: { value: initialTitle.trim() || 'Team Retro', updatedAt: ownerId ? now : 0, by: ownerId },
     blurMode: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     hideNames: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     timer: { endAt: null, durationSec: 300, autoReveal: true, updatedAt: 0, by: null },
@@ -267,12 +267,18 @@ export function mergeBoardState(local, remote) {
   const owner = mergeOwner(local.owner, remote.owner);
   const ownerId = owner?.id || null;
 
+  let title = { ...(local.title || { value: 'Team Retro', updatedAt: 0, by: null }) };
+  if (
+    remote.title &&
+    remote.title.updatedAt > (title.updatedAt || 0) &&
+    (!ownerId || !remote.title.by || remote.title.by === ownerId)
+  ) {
+    title = { ...remote.title };
+  }
+
   const next = {
     owner,
-    title:
-      remote.title && remote.title.updatedAt > (local.title?.updatedAt || 0)
-        ? { ...remote.title }
-        : { ...local.title },
+    title,
     blurMode: mergeOwnerSetting(local.blurMode, remote.blurMode, ownerId),
     hideNames: mergeOwnerSetting(local.hideNames, remote.hideNames, ownerId),
     timer: mergeTimer(local.timer, remote.timer, ownerId),

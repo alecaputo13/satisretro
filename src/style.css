@@ -374,14 +374,19 @@ body {
   transition: background 0.18s var(--ease-expressive), border-color 0.18s var(--ease-expressive);
 }
 
-.board-title-input:hover {
+.board-title-input:hover:not(.readonly) {
   background: var(--md-surface-container-high);
 }
 
-.board-title-input:focus {
+.board-title-input:focus:not(.readonly) {
   outline: none;
   background: var(--md-surface-container-lowest);
   border-color: var(--md-primary);
+}
+
+.board-title-input.readonly {
+  cursor: default;
+  outline: none;
 }
 
 .name-badge {
