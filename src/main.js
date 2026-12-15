@@ -311,7 +311,7 @@ function updateMusicUI() {
           <span class="music-limited-badge">${s.badge || 'Limited'}</span>
         `;
       } else {
-        btn.innerHTML = `<span>${s.name}</span><span class="music-station-sub">${s.subtitle}</span>`;
+        btn.textContent = s.name;
       }
       btn.addEventListener('click', () => {
         localMuted = false;

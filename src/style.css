@@ -1555,6 +1555,22 @@ body {
   cursor: pointer;
 }
 
+.music-credit {
+  font-size: 11px;
+  color: var(--md-outline);
+  text-align: center;
+}
+
+.music-credit a {
+  color: var(--md-on-surface-variant);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.music-credit a:hover {
+  color: var(--md-primary);
+}
+
 .presence-pill {
   display: inline-flex;
   align-items: center;
