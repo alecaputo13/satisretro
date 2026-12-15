@@ -1332,8 +1332,7 @@ body {
 }
 
 .presence-wrap:hover .presence-notices,
-.presence-wrap:focus-within .presence-notices,
-.presence-wrap.transfer-mode .presence-notices {
+.presence-wrap:focus-within .presence-notices {
   opacity: 0;
   visibility: hidden;
 }
@@ -1769,50 +1768,30 @@ body {
 }
 
 .presence-wrap:hover .presence-popover,
-.presence-wrap:focus-within .presence-popover,
-.presence-wrap.transfer-mode .presence-popover {
+.presence-wrap:focus-within .presence-popover {
   opacity: 1;
   visibility: visible;
   transform: translateY(0);
   pointer-events: auto;
 }
 
-.transfer-owner-pill {
+.transfer-wrap {
+  position: relative;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 13px;
-  background: var(--md-surface-container-low);
-  border: 1px solid var(--md-outline-variant);
-  border-radius: var(--shape-pill);
-  box-shadow: var(--elev-2);
-  color: var(--md-on-surface-variant);
-  font-family: var(--font-display);
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  pointer-events: auto;
-  transition: background 0.16s var(--ease-expressive), border-color 0.16s, color 0.16s;
 }
 
-.transfer-owner-pill:hover {
+.transfer-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  min-width: 240px;
+  max-width: min(300px, calc(100vw - 24px));
   background: var(--md-surface-container-high);
-  border-color: var(--md-outline);
-  color: var(--md-on-surface);
-}
-
-.transfer-owner-pill.active {
-  background: var(--md-primary-container);
-  border-color: transparent;
-  color: var(--md-on-primary-container);
-}
-
-.transfer-owner-pill .icon {
-  width: 14px;
-  height: 14px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--shape-lg);
+  box-shadow: var(--elev-3);
+  padding: 12px 14px;
+  z-index: 45;
 }
 
 .presence-transfer-btn {
