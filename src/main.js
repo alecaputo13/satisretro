@@ -946,6 +946,13 @@ btnTimerStart.addEventListener('click', () => {
       updatedAt: now,
       by: clientId,
     };
+    if (autoReveal && !s.blurMode?.value) {
+      s.blurMode = {
+        value: true,
+        updatedAt: now,
+        by: clientId,
+      };
+    }
   });
   updateTimerUI();
   showToast(`Timer started for ${mins}m${autoReveal ? ' (auto-reveal on)' : ''}`);

@@ -100,8 +100,8 @@ export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
   return {
     owner: ownerId ? { id: ownerId, createdAt: now } : null,
     title: { value: initialTitle.trim() || 'Team Retro', updatedAt: ownerId ? now : 0 },
-    blurMode: { value: false, updatedAt: 0, by: null },
-    hideNames: { value: false, updatedAt: 0, by: null },
+    blurMode: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
+    hideNames: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     timer: { endAt: null, durationSec: 300, autoReveal: true, updatedAt: 0, by: null },
     cards: {},
   };
