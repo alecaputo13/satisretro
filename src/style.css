@@ -1312,6 +1312,57 @@ body {
   pointer-events: auto;
 }
 
+.presence-notice {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: var(--shape-pill);
+  background: var(--md-inverse-surface);
+  color: var(--md-inverse-on-surface);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: var(--elev-2);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(6px);
+  transition: opacity 0.18s var(--ease-expressive), transform 0.2s var(--ease-spring), visibility 0.18s;
+  pointer-events: none;
+  z-index: 35;
+}
+
+.presence-notice.show {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.presence-wrap:hover .presence-notice,
+.presence-wrap:focus-within .presence-notice {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.presence-notice-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.presence-notice-dot.joined {
+  background: var(--md-well);
+}
+
+.presence-notice-dot.left {
+  background: var(--md-outline);
+}
+
 /* Floating Radio / Music Player */
 .music-wrap {
   position: relative;
