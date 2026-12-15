@@ -627,8 +627,9 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.35;
+  white-space: nowrap;
   color: var(--md-on-surface);
   cursor: pointer;
   user-select: none;
