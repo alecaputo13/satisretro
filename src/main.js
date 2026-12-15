@@ -474,24 +474,28 @@ function addCard(columnId, text) {
 }
 
 function updateCardText(cardId, nextText) {
+  const card = state.cards[cardId];
+  if (!card || card.deleted || card.authorId !== clientId) return;
   const trimmed = nextText.trim();
   if (!trimmed) {
     deleteCard(cardId);
     return;
   }
   commitLocalChange((s) => {
-    const card = s.cards[cardId];
-    if (!card || card.deleted) return;
-    card.text = trimmed;
-    card.updatedAt = Date.now();
+    const c = s.cards[cardId];
+    if (!c || c.deleted || c.authorId !== clientId) return;
+    c.text = trimmed;
+    c.updatedAt = Date.now();
   });
 }
 
 function deleteCard(cardId) {
+  const existing = state.cards[cardId];
+  if (!existing || existing.deleted || existing.authorId !== clientId) return;
   const now = Date.now();
   commitLocalChange((s) => {
     const card = s.cards[cardId];
-    if (!card || card.deleted) return;
+    if (!card || card.deleted || card.authorId !== clientId) return;
     const oldGroup = card.groupId || null;
     card.deleted = true;
     card.groupId = null;
@@ -751,7 +755,7 @@ function createCardElement(card, { isGrouped = false } = {}) {
     el.addEventListener('pointerdown', (e) => startCardPointerDrag(e, card, el));
   }
 
-  if (editingCardId === card.id && !isBlurred) {
+  if (editingCardId === card.id && isOwn && !isBlurred) {
     const textarea = document.createElement('textarea');
     textarea.className = 'card-edit-textarea';
     textarea.value = card.text;
@@ -805,7 +809,7 @@ function createCardElement(card, { isGrouped = false } = {}) {
   body.textContent = card.text;
   topRow.appendChild(body);
 
-  // Hide edit/delete on blurred cards so nobody (including owner) can peek via edit
+  // Everyone can unlink grouped (non-blurred) cards; only the card author can edit/delete
   if (!isBlurred) {
     const controls = document.createElement('div');
     controls.className = 'card-controls';
@@ -826,38 +830,43 @@ function createCardElement(card, { isGrouped = false } = {}) {
       controls.appendChild(unlinkBtn);
     }
 
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'card-btn';
-    editBtn.title = 'Edit card';
-    editBtn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-      </svg>
-    `;
-    editBtn.addEventListener('click', () => {
-      editingCardId = card.id;
-      openPickerCardId = null;
-      render();
-    });
+    if (isOwn) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'card-btn';
+      editBtn.title = 'Edit card';
+      editBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+        </svg>
+      `;
+      editBtn.addEventListener('click', () => {
+        editingCardId = card.id;
+        openPickerCardId = null;
+        render();
+      });
 
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'card-btn delete-btn';
-    delBtn.title = 'Delete card';
-    delBtn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="3 6 5 6 21 6"></polyline>
-        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-        <path d="M10 11v6"></path>
-        <path d="M14 11v6"></path>
-      </svg>
-    `;
-    delBtn.addEventListener('click', () => deleteCard(card.id));
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'card-btn delete-btn';
+      delBtn.title = 'Delete card';
+      delBtn.innerHTML = `
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"></polyline>
+          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+          <path d="M10 11v6"></path>
+          <path d="M14 11v6"></path>
+        </svg>
+      `;
+      delBtn.addEventListener('click', () => deleteCard(card.id));
 
-    controls.append(editBtn, delBtn);
-    topRow.appendChild(controls);
+      controls.append(editBtn, delBtn);
+    }
+
+    if (controls.childElementCount > 0) {
+      topRow.appendChild(controls);
+    }
   }
 
   // Reactions + optional author on a single compact bottom row
