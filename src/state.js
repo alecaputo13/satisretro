@@ -1,0 +1,213 @@
+export const COLUMNS = [
+  {
+    id: 'well',
+    title: 'Went Well',
+    placeholder: 'What went great this sprint?',
+    accent: 'emerald',
+  },
+  {
+    id: 'improve',
+    title: 'To Improve',
+    placeholder: 'What could we do better next time?',
+    accent: 'amber',
+  },
+  {
+    id: 'actions',
+    title: 'Action Items',
+    placeholder: 'Concrete next step or owner...',
+    accent: 'indigo',
+  },
+];
+
+const STORAGE_PREFIX = 'satisretro:board:';
+const BOARD_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+
+export function getOrCreateClientId() {
+  const key = 'satisretro:clientId';
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36);
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
+export function getSavedAuthorName() {
+  return localStorage.getItem('satisretro:authorName') || '';
+}
+
+export function saveAuthorName(name) {
+  localStorage.setItem('satisretro:authorName', name.trim().slice(0, 32));
+}
+
+export function generateRoomId() {
+  const adjectives = [
+    'swift', 'bright', 'calm', 'keen', 'bold', 'warm', 'clear', 'fresh',
+    'crisp', 'agile', 'sunny', 'lucky', 'vivid', 'neat', 'solid', 'smart',
+  ];
+  const nouns = [
+    'sprint', 'otter', 'falcon', 'cedar', 'river', 'spark', 'comet', 'beacon',
+    'summit', 'harbor', 'meadow', 'canvas', 'prism', 'bridge', 'rocket', 'compass',
+  ];
+  const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
+  const noun = nouns[Math.floor(Math.random() * nouns.length)];
+  const rand = Math.random().toString(36).slice(2, 6);
+  return `${adj}-${noun}-${rand}`;
+}
+
+export function createEmptyState() {
+  return {
+    title: { value: 'Team Retro', updatedAt: 0 },
+    blurMode: { value: false, updatedAt: 0 },
+    cards: {},
+  };
+}
+
+export function mergeCard(localCard, remoteCard) {
+  if (!localCard) return structuredClone(remoteCard);
+  if (!remoteCard) return structuredClone(localCard);
+
+  const remoteWins =
+    remoteCard.updatedAt > localCard.updatedAt ||
+    (remoteCard.updatedAt === localCard.updatedAt &&
+      (remoteCard.deleted !== localCard.deleted ? remoteCard.deleted : remoteCard.text > localCard.text));
+
+  const base = remoteWins ? structuredClone(remoteCard) : structuredClone(localCard);
+
+  // Always merge votes independently per clientId so concurrent upvotes are preserved
+  const mergedVotes = {};
+  const voterIds = new Set([
+    ...Object.keys(localCard.votes || {}),
+    ...Object.keys(remoteCard.votes || {}),
+  ]);
+
+  for (const voterId of voterIds) {
+    const lv = localCard.votes?.[voterId];
+    const rv = remoteCard.votes?.[voterId];
+    if (!lv) {
+      mergedVotes[voterId] = { ...rv };
+    } else if (!rv) {
+      mergedVotes[voterId] = { ...lv };
+    } else {
+      mergedVotes[voterId] = rv.updatedAt >= lv.updatedAt ? { ...rv } : { ...lv };
+    }
+  }
+
+  base.votes = mergedVotes;
+  return base;
+}
+
+export function mergeBoardState(local, remote) {
+  if (!remote || typeof remote !== 'object') return local;
+
+  const next = {
+    title:
+      remote.title && remote.title.updatedAt > (local.title?.updatedAt || 0)
+        ? { ...remote.title }
+        : { ...local.title },
+    blurMode:
+      remote.blurMode && remote.blurMode.updatedAt > (local.blurMode?.updatedAt || 0)
+        ? { ...remote.blurMode }
+        : { ...local.blurMode },
+    cards: {},
+  };
+
+  const cardIds = new Set([
+    ...Object.keys(local.cards || {}),
+    ...Object.keys(remote.cards || {}),
+  ]);
+
+  for (const id of cardIds) {
+    next.cards[id] = mergeCard(local.cards?.[id], remote.cards?.[id]);
+  }
+
+  return next;
+}
+
+export function countVotes(card) {
+  if (!card?.votes) return 0;
+  let count = 0;
+  for (const v of Object.values(card.votes)) {
+    if (v?.active) count++;
+  }
+  return count;
+}
+
+export function hasVoted(card, clientId) {
+  return Boolean(card?.votes?.[clientId]?.active);
+}
+
+export function purgeExpiredBoards() {
+  const now = Date.now();
+  const keysToRemove = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && key.startsWith(STORAGE_PREFIX)) {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(key));
+        if (!parsed?.savedAt || now - parsed.savedAt > BOARD_TTL_MS) {
+          keysToRemove.push(key);
+        }
+      } catch {
+        keysToRemove.push(key);
+      }
+    }
+  }
+  for (const k of keysToRemove) {
+    localStorage.removeItem(k);
+  }
+}
+
+export function loadBoardState(roomId) {
+  purgeExpiredBoards();
+  try {
+    const raw = localStorage.getItem(STORAGE_PREFIX + roomId);
+    if (!raw) return createEmptyState();
+    const parsed = JSON.parse(raw);
+    if (!parsed?.state || Date.now() - parsed.savedAt > BOARD_TTL_MS) {
+      localStorage.removeItem(STORAGE_PREFIX + roomId);
+      return createEmptyState();
+    }
+    return mergeBoardState(createEmptyState(), parsed.state);
+  } catch {
+    return createEmptyState();
+  }
+}
+
+export function saveBoardState(roomId, state) {
+  try {
+    localStorage.setItem(
+      STORAGE_PREFIX + roomId,
+      JSON.stringify({ savedAt: Date.now(), state })
+    );
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+export function exportBoardToMarkdown(state) {
+  const dateStr = new Date().toISOString().slice(0, 10);
+  const lines = [`# ${state.title.value || 'Team Retro'} (${dateStr})`, ''];
+
+  for (const col of COLUMNS) {
+    const colCards = Object.values(state.cards)
+      .filter((c) => !c.deleted && c.column === col.id)
+      .sort((a, b) => countVotes(b) - countVotes(a) || a.createdAt - b.createdAt);
+
+    lines.push(`## ${col.title}`);
+    if (colCards.length === 0) {
+      lines.push('_No cards_');
+    } else {
+      for (const card of colCards) {
+        const votes = countVotes(card);
+        const voteTag = votes > 0 ? ` (+${votes})` : '';
+        const authorTag = card.authorName ? ` — *${card.authorName}*` : '';
+        const text = card.text.replace(/\n+/g, ' ').trim();
+        lines.push(`- ${text}${voteTag}${authorTag}`);
+      }
+    }
+    lines.push('');
+  }
+
+  return lines.join('\n').trim() + '\n';
+}

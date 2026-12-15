@@ -1,0 +1,542 @@
+import './style.css';
+import {
+  COLUMNS,
+  countVotes,
+  exportBoardToMarkdown,
+  generateRoomId,
+  getOrCreateClientId,
+  getSavedAuthorName,
+  hasVoted,
+  loadBoardState,
+  mergeBoardState,
+  saveAuthorName,
+  saveBoardState,
+} from './state.js';
+import { createRoomSync } from './sync.js';
+
+const clientId = getOrCreateClientId();
+let roomId = '';
+let state = null;
+let roomSync = null;
+let peerCount = 0;
+let connectionStatus = 'connecting';
+let sortByVotes = false;
+let editingCardId = null;
+let draggedCardId = null;
+let toastTimer = null;
+
+// DOM refs
+const boardEl = document.getElementById('board');
+const titleInput = document.getElementById('board-title');
+const authorInput = document.getElementById('author-name');
+const statusDot = document.getElementById('status-dot');
+const presenceText = document.getElementById('presence-text');
+const btnBlur = document.getElementById('btn-blur');
+const btnSort = document.getElementById('btn-sort');
+const btnExport = document.getElementById('btn-export');
+const btnNew = document.getElementById('btn-new');
+const btnShare = document.getElementById('btn-share');
+const btnTheme = document.getElementById('btn-theme');
+const toastEl = document.getElementById('toast');
+
+function showToast(message) {
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toastEl.classList.remove('show');
+  }, 2400);
+}
+
+function getRoomIdFromHash() {
+  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  if (/^[a-zA-Z0-9_-]{4,64}$/.test(raw)) {
+    return raw;
+  }
+  return '';
+}
+
+function setRoomHash(id, push = false) {
+  const nextHash = `#${id}`;
+  if (push) {
+    window.history.pushState(null, '', nextHash);
+  } else {
+    window.history.replaceState(null, '', nextHash);
+  }
+}
+
+function updatePresenceUI() {
+  statusDot.className = `status-dot ${connectionStatus}`;
+  const totalOnline = peerCount + 1;
+  if (connectionStatus === 'offline') {
+    presenceText.textContent = 'Offline (local only)';
+  } else if (connectionStatus === 'connecting' && peerCount === 0) {
+    presenceText.textContent = 'Connecting...';
+  } else if (totalOnline === 1) {
+    presenceText.textContent = '1 online · Share link';
+  } else {
+    presenceText.textContent = `${totalOnline} online`;
+  }
+}
+
+function commitLocalChange(mutator) {
+  mutator(state);
+  saveBoardState(roomId, state);
+  render();
+  if (roomSync) {
+    roomSync.broadcastState(state);
+  }
+}
+
+function handleRemoteState(remoteState) {
+  const before = JSON.stringify(state);
+  const merged = mergeBoardState(state, remoteState);
+  const after = JSON.stringify(merged);
+  if (before !== after) {
+    state = merged;
+    saveBoardState(roomId, state);
+    render();
+  }
+}
+
+async function joinBoard(nextRoomId) {
+  if (roomSync) {
+    await roomSync.destroy();
+    roomSync = null;
+  }
+  roomId = nextRoomId;
+  editingCardId = null;
+  peerCount = 0;
+  connectionStatus = 'connecting';
+  state = loadBoardState(roomId);
+  render();
+  updatePresenceUI();
+
+  roomSync = createRoomSync(roomId, {
+    getState: () => state,
+    onRemoteState: handleRemoteState,
+    onPeersChange: (count) => {
+      peerCount = count;
+      updatePresenceUI();
+    },
+    onStatusChange: (status) => {
+      connectionStatus = status;
+      updatePresenceUI();
+    },
+  });
+}
+
+function addCard(columnId, text) {
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const now = Date.now();
+  const id = crypto.randomUUID ? crypto.randomUUID() : `${now}-${Math.random().toString(36).slice(2, 8)}`;
+
+  commitLocalChange((s) => {
+    s.cards[id] = {
+      id,
+      column: columnId,
+      text: trimmed,
+      authorId: clientId,
+      authorName: authorInput.value.trim(),
+      createdAt: now,
+      updatedAt: now,
+      deleted: false,
+      votes: {},
+    };
+  });
+}
+
+function updateCardText(cardId, nextText) {
+  const trimmed = nextText.trim();
+  if (!trimmed) {
+    deleteCard(cardId);
+    return;
+  }
+  commitLocalChange((s) => {
+    const card = s.cards[cardId];
+    if (!card || card.deleted) return;
+    card.text = trimmed;
+    card.updatedAt = Date.now();
+  });
+}
+
+function deleteCard(cardId) {
+  commitLocalChange((s) => {
+    const card = s.cards[cardId];
+    if (!card || card.deleted) return;
+    card.deleted = true;
+    card.updatedAt = Date.now();
+  });
+}
+
+function moveCard(cardId, targetColumn) {
+  const card = state.cards[cardId];
+  if (!card || card.deleted || card.column === targetColumn) return;
+  commitLocalChange((s) => {
+    s.cards[cardId].column = targetColumn;
+    s.cards[cardId].updatedAt = Date.now();
+  });
+}
+
+function toggleVote(cardId) {
+  commitLocalChange((s) => {
+    const card = s.cards[cardId];
+    if (!card || card.deleted) return;
+    if (!card.votes) card.votes = {};
+    const currentlyActive = Boolean(card.votes[clientId]?.active);
+    card.votes[clientId] = {
+      active: !currentlyActive,
+      updatedAt: Date.now(),
+    };
+  });
+}
+
+function buildColumnsSkeleton() {
+  boardEl.innerHTML = '';
+
+  for (const col of COLUMNS) {
+    const section = document.createElement('section');
+    section.className = 'column';
+    section.dataset.column = col.id;
+    section.dataset.accent = col.accent;
+
+    section.innerHTML = `
+      <div class="column-header">
+        <div class="column-title-wrap">
+          <span class="column-dot" aria-hidden="true"></span>
+          <h2 class="column-title">${col.title}</h2>
+        </div>
+        <span class="column-count" data-count-for="${col.id}">0</span>
+      </div>
+      <form class="add-card-form" data-form-for="${col.id}">
+        <textarea
+          class="add-card-input"
+          placeholder="${col.placeholder}"
+          rows="2"
+          aria-label="Add card to ${col.title}"
+        ></textarea>
+        <div class="add-card-actions">
+          <span class="hint-text">Enter to add · Shift+Enter for newline</span>
+          <button class="btn btn-primary btn-add" type="submit">Add card</button>
+        </div>
+      </form>
+      <div class="cards-list" data-list-for="${col.id}"></div>
+    `;
+
+    const form = section.querySelector('.add-card-form');
+    const textarea = section.querySelector('.add-card-input');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addCard(col.id, textarea.value);
+      textarea.value = '';
+      textarea.focus();
+    });
+
+    textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        addCard(col.id, textarea.value);
+        textarea.value = '';
+      }
+    });
+
+    // Drag & drop targets on column
+    section.addEventListener('dragover', (e) => {
+      if (!draggedCardId) return;
+      e.preventDefault();
+      section.classList.add('drag-over');
+    });
+
+    section.addEventListener('dragleave', (e) => {
+      if (!section.contains(e.relatedTarget)) {
+        section.classList.remove('drag-over');
+      }
+    });
+
+    section.addEventListener('drop', (e) => {
+      e.preventDefault();
+      section.classList.remove('drag-over');
+      if (draggedCardId) {
+        moveCard(draggedCardId, col.id);
+        draggedCardId = null;
+      }
+    });
+
+    boardEl.appendChild(section);
+  }
+}
+
+function createCardElement(card) {
+  const el = document.createElement('article');
+  const isOwn = card.authorId === clientId;
+  const isBlurred = Boolean(state.blurMode?.value) && !isOwn;
+  const votes = countVotes(card);
+  const voted = hasVoted(card, clientId);
+
+  el.className = `card${isBlurred ? ' blurred' : ''}`;
+  el.draggable = editingCardId !== card.id;
+  el.dataset.cardId = card.id;
+
+  el.addEventListener('dragstart', (e) => {
+    if (editingCardId === card.id) {
+      e.preventDefault();
+      return;
+    }
+    draggedCardId = card.id;
+    el.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', card.id);
+  });
+
+  el.addEventListener('dragend', () => {
+    draggedCardId = null;
+    el.classList.remove('dragging');
+    document.querySelectorAll('.column.drag-over').forEach((c) => c.classList.remove('drag-over'));
+  });
+
+  if (editingCardId === card.id) {
+    const textarea = document.createElement('textarea');
+    textarea.className = 'card-edit-textarea';
+    textarea.value = card.text;
+
+    const actions = document.createElement('div');
+    actions.className = 'card-edit-actions';
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-ghost btn-add';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', () => {
+      editingCardId = null;
+      render();
+    });
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn btn-primary btn-add';
+    saveBtn.textContent = 'Save';
+    saveBtn.addEventListener('click', () => {
+      editingCardId = null;
+      updateCardText(card.id, textarea.value);
+    });
+
+    textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        editingCardId = null;
+        updateCardText(card.id, textarea.value);
+      } else if (e.key === 'Escape') {
+        editingCardId = null;
+        render();
+      }
+    });
+
+    actions.append(cancelBtn, saveBtn);
+    el.append(textarea, actions);
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(textarea.value.length, textarea.value.length);
+    });
+    return el;
+  }
+
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  body.textContent = card.text;
+
+  const footer = document.createElement('div');
+  footer.className = 'card-footer';
+
+  const author = document.createElement('span');
+  author.className = 'card-author';
+  author.textContent = card.authorName ? card.authorName : 'Anonymous';
+
+  const controls = document.createElement('div');
+  controls.className = 'card-controls';
+
+  const voteBtn = document.createElement('button');
+  voteBtn.type = 'button';
+  voteBtn.className = `card-btn vote-btn${voted ? ' voted' : ''}`;
+  voteBtn.title = voted ? 'Remove vote' : 'Upvote card';
+  voteBtn.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <polyline points="18 15 12 9 6 15"></polyline>
+    </svg>
+    <span>${votes}</span>
+  `;
+  voteBtn.addEventListener('click', () => toggleVote(card.id));
+
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.className = 'card-btn';
+  editBtn.title = 'Edit card';
+  editBtn.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+    </svg>
+  `;
+  editBtn.addEventListener('click', () => {
+    editingCardId = card.id;
+    render();
+  });
+
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.className = 'card-btn delete-btn';
+  delBtn.title = 'Delete card';
+  delBtn.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+      <path d="M10 11v6"></path>
+      <path d="M14 11v6"></path>
+    </svg>
+  `;
+  delBtn.addEventListener('click', () => deleteCard(card.id));
+
+  controls.append(voteBtn, editBtn, delBtn);
+  footer.append(author, controls);
+  el.append(body, footer);
+  return el;
+}
+
+function render() {
+  if (!state) return;
+
+  // Sync title input if not focused
+  if (document.activeElement !== titleInput) {
+    titleInput.value = state.title?.value || 'Team Retro';
+  }
+  document.title = `${state.title?.value || 'Team Retro'} — SatisRetro`;
+
+  // Sync blur & sort button states
+  const blurActive = Boolean(state.blurMode?.value);
+  btnBlur.classList.toggle('active', blurActive);
+  btnBlur.querySelector('.btn-label').textContent = blurActive ? 'Reveal all' : 'Hide others';
+  btnSort.classList.toggle('active', sortByVotes);
+
+  const allCards = Object.values(state.cards).filter((c) => !c.deleted);
+
+  for (const col of COLUMNS) {
+    const colCards = allCards.filter((c) => c.column === col.id);
+    if (sortByVotes) {
+      colCards.sort((a, b) => countVotes(b) - countVotes(a) || b.createdAt - a.createdAt);
+    } else {
+      colCards.sort((a, b) => b.createdAt - a.createdAt);
+    }
+
+    const countEl = boardEl.querySelector(`[data-count-for="${col.id}"]`);
+    const listEl = boardEl.querySelector(`[data-list-for="${col.id}"]`);
+    if (countEl) countEl.textContent = String(colCards.length);
+    if (!listEl) continue;
+
+    listEl.innerHTML = '';
+    if (colCards.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'No cards yet';
+      listEl.appendChild(empty);
+    } else {
+      for (const card of colCards) {
+        listEl.appendChild(createCardElement(card));
+      }
+    }
+  }
+}
+
+// Theme handling
+function initTheme() {
+  const saved = localStorage.getItem('satisretro:theme');
+  const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const theme = saved || (prefersDark ? 'dark' : 'light');
+  applyTheme(theme);
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  btnTheme.textContent = theme === 'dark' ? 'Light mode' : 'Dark mode';
+  localStorage.setItem('satisretro:theme', theme);
+}
+
+// Wire topbar events
+titleInput.addEventListener('input', () => {
+  const value = titleInput.value;
+  commitLocalChange((s) => {
+    s.title = { value, updatedAt: Date.now() };
+  });
+});
+
+authorInput.value = getSavedAuthorName();
+authorInput.addEventListener('input', () => {
+  saveAuthorName(authorInput.value);
+});
+
+btnBlur.addEventListener('click', () => {
+  commitLocalChange((s) => {
+    s.blurMode = { value: !s.blurMode?.value, updatedAt: Date.now() };
+  });
+  showToast(state.blurMode.value ? "Other people's cards are hidden" : 'All cards revealed');
+});
+
+btnSort.addEventListener('click', () => {
+  sortByVotes = !sortByVotes;
+  render();
+  showToast(sortByVotes ? 'Sorted by top votes' : 'Sorted by newest');
+});
+
+btnExport.addEventListener('click', async () => {
+  const md = exportBoardToMarkdown(state);
+  try {
+    await navigator.clipboard.writeText(md);
+    showToast('Markdown summary copied to clipboard');
+  } catch {
+    const blob = new Blob([md], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${roomId || 'retro'}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Markdown summary downloaded');
+  }
+});
+
+btnNew.addEventListener('click', () => {
+  const nextId = generateRoomId();
+  setRoomHash(nextId, true);
+  joinBoard(nextId);
+  showToast('Created a fresh retro board');
+});
+
+btnShare.addEventListener('click', async () => {
+  const url = window.location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast('Board link copied — share it with your team!');
+  } catch {
+    window.prompt('Copy this board link:', url);
+  }
+});
+
+btnTheme.addEventListener('click', () => {
+  const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+});
+
+window.addEventListener('hashchange', () => {
+  const hashId = getRoomIdFromHash();
+  if (hashId && hashId !== roomId) {
+    joinBoard(hashId);
+  }
+});
+
+// Boot
+initTheme();
+buildColumnsSkeleton();
+
+const initialRoom = getRoomIdFromHash() || generateRoomId();
+setRoomHash(initialRoom, false);
+joinBoard(initialRoom);

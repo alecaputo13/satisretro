@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SatisRetro — Ephemeral P2P Team Retro</title>
+    <meta
+      name="description"
+      content="Zero-login, zero-database team retrospective board synced peer-to-peer via WebRTC."
+    />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Crect x='6' y='8' width='5' height='16' rx='2' fill='%2334d399'/%3E%3Crect x='13.5' y='8' width='5' height='12' rx='2' fill='%23fbbf24'/%3E%3Crect x='21' y='8' width='5' height='14' rx='2' fill='%23a5b4fc'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand" title="SatisRetro">
+            <span class="brand-logo" aria-hidden="true">
+              <span class="bar bar-1"></span>
+              <span class="bar bar-2"></span>
+              <span class="bar bar-3"></span>
+            </span>
+            <span class="brand-name">SatisRetro</span>
+          </div>
+          <span class="divider" aria-hidden="true">/</span>
+          <input
+            id="board-title"
+            class="board-title-input"
+            type="text"
+            value="Team Retro"
+            maxlength="60"
+            aria-label="Board title"
+            placeholder="Board title..."
+          />
+          <div id="presence-pill" class="presence-pill" title="Peer-to-peer WebRTC connection status">
+            <span id="status-dot" class="status-dot connecting"></span>
+            <span id="presence-text">Connecting...</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <label class="name-input-wrap" title="Optional name shown on your cards">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <input
+              id="author-name"
+              type="text"
+              maxlength="32"
+              placeholder="Your name"
+              aria-label="Your display name"
+            />
+          </label>
+
+          <button id="btn-blur" class="btn btn-ghost" type="button" title="Blur other people's cards while writing">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span class="btn-label">Hide others</span>
+          </button>
+
+          <button id="btn-sort" class="btn btn-ghost" type="button" title="Sort cards by votes">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 19V5M5 12l7-7 7 7" />
+            </svg>
+            <span class="btn-label">Top voted</span>
+          </button>
+
+          <button id="btn-export" class="btn btn-ghost" type="button" title="Copy board summary as Markdown">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+            <span class="btn-label">Export</span>
+          </button>
+
+          <button id="btn-new" class="btn btn-ghost" type="button" title="Create a fresh board">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <span class="btn-label">New</span>
+          </button>
+
+          <button id="btn-share" class="btn btn-primary" type="button">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span>Share link</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="board-container">
+        <div id="board" class="board-grid" aria-label="Retrospective columns"></div>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-info">
+          <span>Peer-to-peer WebRTC</span>
+          <span class="sep">·</span>
+          <span>No login, no server database</span>
+          <span class="sep">·</span>
+          <span>Board auto-clears from local cache after 6h</span>
+        </div>
+        <button id="btn-theme" class="btn-link" type="button" title="Toggle dark mode">
+          Dark mode
+        </button>
+      </footer>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
