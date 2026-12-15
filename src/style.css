@@ -484,6 +484,18 @@ body {
   filter: brightness(0.96);
 }
 
+/* Secondary Tonal Button (M3 Expressive) */
+.btn-tonal {
+  background: var(--md-secondary-container);
+  color: var(--md-on-secondary-container);
+  border-color: transparent;
+}
+
+.btn-tonal:hover:not(:disabled) {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
 /* Filled Primary Button (#FF3D00) */
 .btn-primary {
   background: var(--md-primary);

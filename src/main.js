@@ -611,7 +611,7 @@ function buildColumnsSkeleton() {
         ></textarea>
         <div class="add-card-actions">
           <span class="hint-text">Enter to add · Shift+Enter for newline</span>
-          <button class="btn btn-primary btn-add" type="submit">Add card</button>
+          <button class="btn btn-tonal btn-add" type="submit">Add card</button>
         </div>
       </form>
       <div class="cards-list" data-list-for="${col.id}"></div>
