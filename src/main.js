@@ -484,11 +484,54 @@ function createCardElement(card) {
     return el;
   }
 
+  const topRow = document.createElement('div');
+  topRow.className = 'card-top';
+
   const body = document.createElement('div');
   body.className = 'card-body';
   body.textContent = card.text;
+  topRow.appendChild(body);
 
-  // Reactions row
+  // Hide edit/delete on blurred cards so nobody (including owner) can peek via edit
+  if (!isBlurred) {
+    const controls = document.createElement('div');
+    controls.className = 'card-controls';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'card-btn';
+    editBtn.title = 'Edit card';
+    editBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+      </svg>
+    `;
+    editBtn.addEventListener('click', () => {
+      editingCardId = card.id;
+      openPickerCardId = null;
+      render();
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'card-btn delete-btn';
+    delBtn.title = 'Delete card';
+    delBtn.innerHTML = `
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+        <path d="M10 11v6"></path>
+        <path d="M14 11v6"></path>
+      </svg>
+    `;
+    delBtn.addEventListener('click', () => deleteCard(card.id));
+
+    controls.append(editBtn, delBtn);
+    topRow.appendChild(controls);
+  }
+
+  // Reactions + optional author on a single compact bottom row
   const reactionsBar = document.createElement('div');
   reactionsBar.className = 'card-reactions-bar';
 
@@ -566,6 +609,7 @@ function createCardElement(card) {
 
   const footer = document.createElement('div');
   footer.className = 'card-footer';
+  footer.appendChild(reactionsBar);
 
   if (!hideNames) {
     const author = document.createElement('span');
@@ -574,46 +618,7 @@ function createCardElement(card) {
     footer.appendChild(author);
   }
 
-  const controls = document.createElement('div');
-  controls.className = 'card-controls';
-
-  // Hide edit/delete on blurred cards so nobody (including owner) can peek via edit
-  if (!isBlurred) {
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'card-btn';
-    editBtn.title = 'Edit card';
-    editBtn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-      </svg>
-    `;
-    editBtn.addEventListener('click', () => {
-      editingCardId = card.id;
-      openPickerCardId = null;
-      render();
-    });
-
-    const delBtn = document.createElement('button');
-    delBtn.type = 'button';
-    delBtn.className = 'card-btn delete-btn';
-    delBtn.title = 'Delete card';
-    delBtn.innerHTML = `
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <polyline points="3 6 5 6 21 6"></polyline>
-        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-        <path d="M10 11v6"></path>
-        <path d="M14 11v6"></path>
-      </svg>
-    `;
-    delBtn.addEventListener('click', () => deleteCard(card.id));
-
-    controls.append(editBtn, delBtn);
-  }
-
-  footer.appendChild(controls);
-  el.append(body, reactionsBar, footer);
+  el.append(topRow, footer);
   return el;
 }
 

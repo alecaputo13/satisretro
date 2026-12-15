@@ -774,13 +774,13 @@ body {
 .cards-list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   min-height: 60px;
 }
 
 .empty-state {
   text-align: center;
-  padding: 24px 12px;
+  padding: 20px 12px;
   font-size: 13px;
   color: var(--text-subtle);
   border: 1px dashed var(--border);
@@ -791,12 +791,19 @@ body {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  padding: 12px;
+  padding: 9px 11px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   cursor: grab;
   transition: transform 0.12s, box-shadow 0.15s, border-color 0.15s, opacity 0.15s;
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .card:hover {
@@ -810,11 +817,13 @@ body {
 }
 
 .card-body {
-  font-size: 14px;
-  line-height: 1.5;
+  flex: 1;
+  font-size: 13.5px;
+  line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
   color: var(--text);
+  padding-top: 1px;
 }
 
 .card.blurred .card-body,
@@ -858,21 +867,30 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  margin-left: auto;
 }
 
 .card-controls {
   display: flex;
   align-items: center;
-  gap: 4px;
-  margin-left: auto;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+
+.card:hover .card-controls,
+.card:focus-within .card-controls {
+  opacity: 1;
 }
 
 .card-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 7px;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
   border-radius: 6px;
   border: 1px solid transparent;
   background: transparent;
