@@ -212,7 +212,16 @@ function fadeAudioTo(targetVol, durationMs = FADE_DURATION_MS, onComplete = null
 }
 
 function playWithFadeIn() {
+  if (localMuted) return Promise.resolve();
   cancelAudioFade();
+  const station = getStationById(state?.music?.stationId);
+  if (!station) return Promise.resolve();
+  if (!radioAudio.src) {
+    activeAudioStationId = station.id;
+    triedFallbackStream = false;
+    radioAudio.src = station.url;
+  }
+  radioAudio.muted = false;
   radioAudio.volume = 0;
   return radioAudio.play().then(() => {
     autoplayBlocked = false;
@@ -264,13 +273,18 @@ function syncAudioPlayback() {
     activeAudioStationId = targetId;
     triedFallbackStream = false;
     autoplayBlocked = false;
-    radioAudio.src = station.url;
-    if (!localMuted) {
-      playWithFadeIn().catch(() => {
-        autoplayBlocked = true;
-        updateMusicUI();
-      });
+    if (localMuted) {
+      // Never load or play stream while muted
+      radioAudio.muted = true;
+      radioAudio.pause();
+      radioAudio.removeAttribute('src');
+      return;
     }
+    radioAudio.src = station.url;
+    playWithFadeIn().catch(() => {
+      autoplayBlocked = true;
+      updateMusicUI();
+    });
   };
 
   if (activeAudioStationId !== targetId) {
@@ -291,7 +305,10 @@ function syncAudioPlayback() {
     });
   } else if (localMuted && !radioAudio.paused) {
     fadeAudioTo(0, FADE_DURATION_MS, () => {
-      if (localMuted) radioAudio.pause();
+      if (localMuted) {
+        radioAudio.muted = true;
+        radioAudio.pause();
+      }
     });
   }
 }
@@ -1690,6 +1707,22 @@ window.addEventListener('hashchange', () => {
     showLandingScreen();
   } else if (hashId !== roomId) {
     joinBoard(hashId, { isCreator: false });
+  }
+});
+
+// Ensure music is always muted if tab is closed/reopened or restored from bfcache
+window.addEventListener('pagehide', () => {
+  localMuted = true;
+  radioAudio.muted = true;
+  stopAudioPlayback({ immediate: true });
+});
+
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) {
+    localMuted = true;
+    radioAudio.muted = true;
+    stopAudioPlayback({ immediate: true });
+    updateMusicUI();
   }
 });
 
