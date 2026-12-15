@@ -37,7 +37,7 @@ let timerPopoverOpen = false;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
 let timerClearTimeoutId = null;
-let localMuted = false;
+let localMuted = true;
 let localVolume = 0.35;
 let autoplayBlocked = false;
 let activeAudioStationId = null;
@@ -718,7 +718,8 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   openPickerCardId = null;
   timerPopoverOpen = false;
   isReady = false;
-  stopAudioPlayback();
+  localMuted = true;
+  stopAudioPlayback({ immediate: true });
   remotePeers = [];
   knownPeers.clear();
   presenceNoticeEl.classList.remove('show');
