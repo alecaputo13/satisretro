@@ -709,8 +709,13 @@ function commitLocalChange(mutator) {
 }
 
 function handleRemoteState(remoteState) {
+  const hadOwnerBefore = Boolean(state?.owner?.id);
   const prevTimerUpdated = state?.timer?.updatedAt || 0;
+  const prevTimerEndAt = state?.timer?.endAt ?? null;
   const prevBlur = Boolean(state?.blurMode?.value);
+  const prevHideNames = Boolean(state?.hideNames?.value);
+  const prevStationId = state?.music?.stationId || null;
+
   const before = JSON.stringify(state);
   const merged = mergeBoardState(state, remoteState);
   const after = JSON.stringify(merged);
@@ -718,18 +723,42 @@ function handleRemoteState(remoteState) {
     state = merged;
     saveBoardState(roomId, state);
 
+    const nextBlur = Boolean(state.blurMode?.value);
+    const nextHideNames = Boolean(state.hideNames?.value);
+    const nextStationId = state.music?.stationId || null;
     const nextTimerUpdated = state.timer?.updatedAt || 0;
+    const nextTimerEndAt = state.timer?.endAt ?? null;
+
     if (nextTimerUpdated !== prevTimerUpdated && nextTimerUpdated !== lastTimerUpdatedAt) {
       lastTimerUpdatedAt = nextTimerUpdated;
       // Reset local ready state whenever a new timer starts or ends
       if (isReady) {
         setLocalReady(false);
       }
-      if (state.timer?.endAt === 0 && !wasEveryoneReady) {
-        const revealed = prevBlur && !state.blurMode?.value;
+      if (nextTimerEndAt === 0 && !wasEveryoneReady) {
+        const revealed = prevBlur && !nextBlur;
         showToast(revealed ? "Time's up! All cards revealed" : "Time's up!");
+      } else if (hadOwnerBefore && nextTimerEndAt && nextTimerEndAt > Date.now()) {
+        const mins = Math.max(1, Math.round((state.timer.durationSec || 300) / 60));
+        showToast(`Timer started (${mins}m)`);
+      } else if (hadOwnerBefore && nextTimerEndAt === null && prevTimerEndAt && prevTimerEndAt > Date.now()) {
+        showToast('Timer stopped');
       }
       wasEveryoneReady = false;
+    }
+
+    if (hadOwnerBefore) {
+      const timerJustEnded = nextTimerUpdated !== prevTimerUpdated && nextTimerEndAt === 0;
+      if (nextBlur !== prevBlur && !timerJustEnded) {
+        showToast(nextBlur ? 'Cards are now hidden' : 'All cards revealed');
+      }
+      if (nextHideNames !== prevHideNames) {
+        showToast(nextHideNames ? 'Author names hidden' : 'Author names revealed');
+      }
+      if (nextStationId !== prevStationId) {
+        const station = getStationById(nextStationId);
+        showToast(station ? `Music: ${station.name}` : 'Music turned off');
+      }
     }
 
     render();
