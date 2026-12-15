@@ -23,7 +23,7 @@ export const REACTIONS = [
   { key: 'up', emoji: '👍🏼', label: 'Thumbs up' },
   { key: 'down', emoji: '👎🏼', label: 'Thumbs down' },
   { key: 'rocket', emoji: '🚀', label: 'Rocket' },
-  { key: 'party', emoji: '🎉', label: 'Party' },
+  { key: 'funny', emoji: '😂', label: 'Funny' },
   { key: 'angry', emoji: '😡', label: 'Angry' },
   { key: 'sad', emoji: '😢', label: 'Sad' },
 ];
