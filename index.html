@@ -114,24 +114,22 @@
       <div id="board-view" class="board-view hidden">
         <header class="topbar">
           <div class="topbar-left">
-            <a id="brand-home" class="brand" href="./" title="SatisRetro Home">
-              <span class="brand-logo" aria-hidden="true">
-                <span class="bar bar-1"></span>
-                <span class="bar bar-2"></span>
-                <span class="bar bar-3"></span>
-              </span>
-              <span class="brand-name">SatisRetro</span>
-            </a>
-            <span class="divider" aria-hidden="true">/</span>
-            <input
-              id="board-title"
-              class="board-title-input"
-              type="text"
-              value="Team Retro"
-              maxlength="60"
-              aria-label="Board title"
-              placeholder="Board title..."
-            />
+            <button id="btn-new" class="btn btn-ghost" type="button" title="Open a new board in a new tab">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+              <span class="btn-label">New</span>
+            </button>
+
+            <button id="btn-share" class="btn btn-primary" type="button">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              <span>Share link</span>
+            </button>
 
             <div id="timer-wrap" class="timer-wrap hidden">
               <button id="btn-timer" class="btn btn-ghost timer-pill" type="button" title="Board timer">
@@ -199,22 +197,6 @@
               <span class="btn-label">Copy markdown</span>
             </button>
 
-            <button id="btn-new" class="btn btn-ghost" type="button" title="Open a new board in a new tab">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="12" y1="5" x2="12" y2="19" />
-                <line x1="5" y1="12" x2="19" y2="12" />
-              </svg>
-              <span class="btn-label">New</span>
-            </button>
-
-            <button id="btn-share" class="btn btn-primary" type="button">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-              <span>Share link</span>
-            </button>
-
             <div class="name-badge" title="Your name for this board">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
@@ -226,6 +208,17 @@
         </header>
 
         <main class="board-container">
+          <div class="board-title-bar">
+            <input
+              id="board-title"
+              class="board-title-input"
+              type="text"
+              value="Team Retro"
+              maxlength="60"
+              aria-label="Board title"
+              placeholder="Board title..."
+            />
+          </div>
           <div id="board" class="board-grid" aria-label="Retrospective columns"></div>
         </main>
       </div>

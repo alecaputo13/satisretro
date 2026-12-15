@@ -279,16 +279,25 @@ body {
   font-weight: 500;
 }
 
+.board-title-bar {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
 .board-title-input {
   font: inherit;
-  font-weight: 600;
-  font-size: 15px;
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  text-align: center;
   color: var(--text);
   background: transparent;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
-  padding: 5px 8px;
-  width: 170px;
+  padding: 5px 12px;
+  width: 100%;
+  max-width: 420px;
   transition: background 0.15s, border-color 0.15s;
 }
 
@@ -1389,6 +1398,6 @@ body {
     width: auto;
   }
   .board-title-input {
-    width: 130px;
+    font-size: 18px;
   }
 }

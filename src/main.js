@@ -46,7 +46,6 @@ const joinBoardCodeInput = document.getElementById('join-board-code');
 const joinUserNameInput = document.getElementById('join-user-name');
 
 // Board DOM refs
-const brandHome = document.getElementById('brand-home');
 const boardEl = document.getElementById('board');
 const titleInput = document.getElementById('board-title');
 const authorNameEl = document.getElementById('author-name');
@@ -1050,13 +1049,6 @@ joinBoardForm.addEventListener('submit', (e) => {
   saveBoardName(code, userName);
   setRoomHash(code, true);
   joinBoard(code, { isCreator: false });
-});
-
-// Brand home link
-brandHome.addEventListener('click', (e) => {
-  e.preventDefault();
-  setRoomHash('', true);
-  showLandingScreen();
 });
 
 // Name modal submission (when joining via direct share link)
