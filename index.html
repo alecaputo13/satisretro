@@ -11,12 +11,12 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%234f46e5'/%3E%3Crect x='6' y='8' width='5' height='16' rx='2' fill='%2334d399'/%3E%3Crect x='13.5' y='8' width='5' height='12' rx='2' fill='%23fbbf24'/%3E%3Crect x='21' y='8' width='5' height='14' rx='2' fill='%23a5b4fc'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='10' fill='%23ff3d00'/%3E%3Crect x='6' y='8' width='5' height='16' rx='2.5' fill='%23ffffff'/%3E%3Crect x='13.5' y='8' width='5' height='11' rx='2.5' fill='%23ffdbd1'/%3E%3Crect x='21' y='8' width='5' height='14' rx='2.5' fill='%23ffb4a0'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -151,9 +151,12 @@
                   <span>Minutes</span>
                   <input id="timer-minutes" class="timer-num-input" type="number" min="1" max="60" value="5" />
                 </label>
-                <label class="timer-checkbox">
-                  <input id="timer-auto-reveal" type="checkbox" checked />
+                <label class="m3-switch-row">
                   <span>Auto-reveal cards when timer ends</span>
+                  <span class="m3-switch">
+                    <input id="timer-auto-reveal" type="checkbox" checked />
+                    <span class="m3-switch-track"></span>
+                  </span>
                 </label>
                 <div class="timer-actions">
                   <button id="btn-timer-start" class="btn btn-primary btn-add" type="button">Start</button>
