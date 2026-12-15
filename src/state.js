@@ -212,6 +212,18 @@ export function hasReacted(card, reactionKey, clientId) {
   return Boolean(card?.reactions?.[reactionKey]?.[clientId]?.active);
 }
 
+export function getReactionUsers(card, reactionKey) {
+  const map = card?.reactions?.[reactionKey];
+  if (!map) return [];
+  const names = [];
+  for (const entry of Object.values(map)) {
+    if (entry?.active) {
+      names.push((entry.name || '').trim() || 'Someone');
+    }
+  }
+  return names;
+}
+
 export function purgeExpiredBoards() {
   const now = Date.now();
   const keysToRemove = [];

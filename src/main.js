@@ -6,6 +6,7 @@ import {
   exportBoardToMarkdown,
   generateRoomId,
   getOrCreateClientId,
+  getReactionUsers,
   getSavedBoardName,
   hasReacted,
   isOwner,
@@ -43,7 +44,7 @@ const joinUserNameInput = document.getElementById('join-user-name');
 // Board DOM refs
 const brandHome = document.getElementById('brand-home');
 const boardEl = document.getElementById('board');
-const titleInput = document.getElementById('board-title');
+const titleEl = document.getElementById('board-title');
 const authorInput = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
 const presenceText = document.getElementById('presence-text');
@@ -328,6 +329,7 @@ function toggleReaction(cardId, reactionKey) {
     const currentlyActive = Boolean(card.reactions[reactionKey][clientId]?.active);
     card.reactions[reactionKey][clientId] = {
       active: !currentlyActive,
+      name: getCurrentUserName() || 'Someone',
       updatedAt: Date.now(),
     };
   });
@@ -494,16 +496,27 @@ function createCardElement(card) {
     const count = countReaction(card, r.key);
     if (count === 0) continue;
     const reacted = hasReacted(card, r.key, clientId);
+    const users = getReactionUsers(card, r.key);
+
+    const pillWrap = document.createElement('div');
+    pillWrap.className = 'reaction-pill-wrap';
+
     const pill = document.createElement('button');
     pill.type = 'button';
     pill.className = `reaction-pill${reacted ? ' reacted' : ''}`;
-    pill.title = r.label;
     pill.textContent = `${r.emoji} ${count}`;
     pill.addEventListener('click', (e) => {
       e.stopPropagation();
       toggleReaction(card.id, r.key);
     });
-    reactionsBar.appendChild(pill);
+
+    const tooltip = document.createElement('div');
+    tooltip.className = 'reaction-tooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    tooltip.textContent = users.join(', ');
+
+    pillWrap.append(pill, tooltip);
+    reactionsBar.appendChild(pillWrap);
   }
 
   const addWrap = document.createElement('div');
@@ -514,7 +527,14 @@ function createCardElement(card) {
   addBtn.className = 'reaction-add-btn';
   addBtn.title = 'Add reaction';
   addBtn.setAttribute('aria-label', 'Add reaction');
-  addBtn.textContent = '☺+';
+  addBtn.innerHTML = `
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+      <line x1="9" y1="9" x2="9.01" y2="9"></line>
+      <line x1="15" y1="9" x2="15.01" y2="9"></line>
+    </svg>
+  `;
   addBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     openPickerCardId = openPickerCardId === card.id ? null : card.id;
@@ -600,10 +620,10 @@ function createCardElement(card) {
 function render() {
   if (!state) return;
 
-  if (document.activeElement !== titleInput) {
-    titleInput.value = state.title?.value || 'Team Retro';
-  }
-  document.title = `${state.title?.value || 'Team Retro'} — SatisRetro`;
+  const boardTitle = state.title?.value || 'Team Retro';
+  titleEl.textContent = boardTitle;
+  titleEl.title = boardTitle;
+  document.title = `${boardTitle} — SatisRetro`;
 
   const userIsOwner = isOwner(state, clientId);
   const blurActive = Boolean(state.blurMode?.value);
@@ -696,9 +716,12 @@ document.addEventListener('click', () => {
 // Landing forms
 createBoardForm.addEventListener('submit', (e) => {
   e.preventDefault();
-  const boardTitle = createBoardTitleInput.value.trim();
+  const boardTitle = createBoardTitleInput.value.trim() || 'Team Retro';
   const userName = createUserNameInput.value.trim();
-  if (!boardTitle || !userName) return;
+  if (!userName) {
+    createUserNameInput.focus();
+    return;
+  }
 
   const nextId = generateRoomId();
   saveBoardName(nextId, userName);
@@ -750,13 +773,6 @@ nameModalForm.addEventListener('submit', (e) => {
 });
 
 // Wire topbar events
-titleInput.addEventListener('input', () => {
-  const value = titleInput.value;
-  commitLocalChange((s) => {
-    s.title = { value, updatedAt: Date.now() };
-  });
-});
-
 authorInput.addEventListener('input', () => {
   const trimmed = authorInput.value.trim();
   if (trimmed) {

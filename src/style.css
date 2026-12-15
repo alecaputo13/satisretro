@@ -279,27 +279,15 @@ body {
   font-weight: 500;
 }
 
-.board-title-input {
-  font: inherit;
+.board-title-text {
   font-weight: 600;
   font-size: 15px;
   color: var(--text);
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  padding: 5px 8px;
-  width: 170px;
-  transition: background 0.15s, border-color 0.15s;
-}
-
-.board-title-input:hover {
-  background: var(--surface-muted);
-}
-
-.board-title-input:focus {
-  outline: none;
-  background: var(--surface);
-  border-color: var(--primary);
+  padding: 5px 4px;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .presence-wrap {
@@ -909,12 +897,17 @@ body {
   position: relative;
 }
 
+.reaction-pill-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
 .reaction-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 25px;
-  padding: 0 7px;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -941,6 +934,37 @@ body {
   color: var(--primary);
 }
 
+.reaction-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%) translateY(3px);
+  background: var(--text);
+  color: var(--surface);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 5px 9px;
+  border-radius: 7px;
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow-md);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.12s, transform 0.12s, visibility 0.12s;
+  z-index: 40;
+}
+
+.reaction-pill-wrap:hover .reaction-tooltip,
+.reaction-pill-wrap:focus-within .reaction-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
 .reaction-add-wrap {
   position: relative;
   display: inline-flex;
@@ -950,21 +974,25 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 25px;
-  min-width: 28px;
-  padding: 0 6px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
   border-radius: 999px;
-  border: 1px dashed var(--border-strong);
-  background: transparent;
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text-muted);
-  font-size: 12px;
   cursor: pointer;
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
 
+.reaction-add-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
 .reaction-add-btn:hover {
   background: var(--surface-hover);
-  border-style: solid;
+  border-color: var(--border-strong);
   color: var(--text);
 }
 
@@ -1095,7 +1123,7 @@ body {
   .btn-label {
     display: none;
   }
-  .board-title-input {
-    width: 130px;
+  .board-title-text {
+    max-width: 140px;
   }
 }
