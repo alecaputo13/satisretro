@@ -1125,45 +1125,40 @@ function createCardElement(card, { isGrouped = false } = {}) {
       const addWrap = document.createElement('div');
       addWrap.className = 'reaction-add-wrap';
 
+      const thumbedUp = hasReacted(card, 'up', clientId);
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
-      addBtn.className = 'reaction-add-btn';
-      addBtn.title = 'Add reaction';
-      addBtn.setAttribute('aria-label', 'Add reaction');
+      addBtn.className = `reaction-add-btn${thumbedUp ? ' reacted' : ''}`;
+      addBtn.title = thumbedUp ? 'Remove thumbs up (hover for more)' : 'Thumbs up (hover for more reactions)';
+      addBtn.setAttribute('aria-label', 'Thumbs up or choose reaction');
       addBtn.innerHTML = `
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="10"></circle>
-          <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
-          <line x1="9" y1="9" x2="9.01" y2="9"></line>
-          <line x1="15" y1="9" x2="15.01" y2="9"></line>
+          <path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path>
         </svg>
       `;
       addBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        openPickerCardId = openPickerCardId === card.id ? null : card.id;
-        render();
+        toggleReaction(card.id, 'up');
       });
       addWrap.appendChild(addBtn);
 
-      if (openPickerCardId === card.id) {
-        const picker = document.createElement('div');
-        picker.className = 'reaction-picker';
-        picker.addEventListener('click', (e) => e.stopPropagation());
+      const picker = document.createElement('div');
+      picker.className = 'reaction-picker';
+      picker.addEventListener('click', (e) => e.stopPropagation());
 
-        for (const r of REACTIONS) {
-          const opt = document.createElement('button');
-          opt.type = 'button';
-          opt.className = `reaction-option${hasReacted(card, r.key, clientId) ? ' reacted' : ''}`;
-          opt.title = r.label;
-          opt.textContent = r.emoji;
-          opt.addEventListener('click', () => {
-            openPickerCardId = null;
-            toggleReaction(card.id, r.key);
-          });
-          picker.appendChild(opt);
-        }
-        addWrap.appendChild(picker);
+      for (const r of REACTIONS) {
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = `reaction-option${hasReacted(card, r.key, clientId) ? ' reacted' : ''}`;
+        opt.title = r.label;
+        opt.textContent = r.emoji;
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleReaction(card.id, r.key);
+        });
+        picker.appendChild(opt);
       }
+      addWrap.appendChild(picker);
 
       reactionsBar.appendChild(addWrap);
     }

@@ -1202,7 +1202,14 @@ body {
   height: 14px;
 }
 
-.reaction-add-btn:hover {
+.reaction-add-btn:hover,
+.reaction-add-wrap:hover .reaction-add-btn {
+  background: var(--md-primary-container);
+  border-color: transparent;
+  color: var(--md-on-primary-container);
+}
+
+.reaction-add-btn.reacted {
   background: var(--md-primary-container);
   border-color: transparent;
   color: var(--md-on-primary-container);
@@ -1221,6 +1228,29 @@ body {
   border-radius: var(--shape-pill);
   box-shadow: var(--elev-3);
   z-index: 35;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px) scale(0.95);
+  transform-origin: left bottom;
+  transition: opacity 0.15s var(--ease-expressive), transform 0.15s var(--ease-expressive), visibility 0.15s;
+  pointer-events: none;
+}
+
+.reaction-picker::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 10px;
+}
+
+.reaction-add-wrap:hover .reaction-picker,
+.reaction-add-wrap:focus-within .reaction-picker {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
 }
 
 .reaction-option {
