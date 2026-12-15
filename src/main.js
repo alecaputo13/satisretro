@@ -33,7 +33,6 @@ let isReady = false;
 let timerPopoverOpen = false;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
-let musicPopoverOpen = false;
 let localMuted = false;
 let localVolume = 0.35;
 let autoplayBlocked = false;
@@ -77,11 +76,9 @@ const toastEl = document.getElementById('toast');
 
 // Music refs
 const musicWrap = document.getElementById('music-wrap');
-const musicPill = document.getElementById('music-pill');
 const btnMusic = document.getElementById('btn-music');
 const musicIcon = document.getElementById('music-icon');
 const musicLabel = document.getElementById('music-label');
-const btnMusicMute = document.getElementById('btn-music-mute');
 const musicPopover = document.getElementById('music-popover');
 const musicOwnerSection = document.getElementById('music-owner-section');
 const musicStationsEl = document.getElementById('music-stations');
@@ -209,32 +206,26 @@ function updateMusicUI() {
   const userIsOwner = isOwner(state, clientId);
   const station = getStationById(state.music?.stationId);
   const playing = Boolean(station);
+  const isMutedOrBlocked = playing && (localMuted || autoplayBlocked);
 
-  // Owner always sees Music button; participants see it whenever radio is playing
+  // Hidden for participants until the owner starts playing a station
   musicWrap.classList.toggle('hidden', !userIsOwner && !playing);
-  musicPill.classList.toggle('playing', playing);
-  btnMusicMute.classList.toggle('hidden', !playing);
+  btnMusic.classList.toggle('playing', playing);
+  btnMusic.classList.toggle('muted', isMutedOrBlocked);
 
   if (!playing) {
     musicIcon.innerHTML = MUSIC_NOTE_SVG;
     musicLabel.textContent = 'Music';
-    btnMusic.title = 'Choose a background radio genre';
-  } else if (autoplayBlocked) {
-    musicIcon.innerHTML = MUSIC_NOTE_SVG;
-    musicLabel.textContent = 'Tap to listen';
-    btnMusic.title = `Click to start ${station.name} (${station.subtitle})`;
-  } else if (localMuted) {
-    musicIcon.innerHTML = MUSIC_NOTE_SVG;
-    musicLabel.textContent = `${station.name} (muted)`;
-    btnMusic.title = `${station.name} — muted for you`;
+    btnMusic.title = 'Hover to choose a background radio genre';
+  } else if (isMutedOrBlocked) {
+    musicIcon.innerHTML = VOL_OFF_SVG;
+    musicLabel.textContent = 'Unmute';
+    btnMusic.title = `Click to unmute ${station.name}`;
   } else {
     musicIcon.innerHTML = EQ_BARS_HTML;
     musicLabel.textContent = station.name;
-    btnMusic.title = `Playing: ${station.name} (${station.subtitle})`;
+    btnMusic.title = `Playing: ${station.name} — click to mute`;
   }
-
-  btnMusicMute.innerHTML = localMuted || autoplayBlocked ? VOL_OFF_SVG : VOL_ON_SVG;
-  btnMusicMute.title = localMuted || autoplayBlocked ? 'Unmute for me' : 'Mute for me';
 
   musicOwnerSection.classList.toggle('hidden', !userIsOwner);
   musicVolumeSection.classList.toggle('hidden', !playing);
@@ -251,7 +242,6 @@ function updateMusicUI() {
       btn.addEventListener('click', () => {
         localMuted = false;
         autoplayBlocked = false;
-        musicPopoverOpen = false;
         commitLocalChange((st) => {
           st.music = { stationId: s.id, updatedAt: Date.now(), by: clientId };
         });
@@ -268,7 +258,6 @@ function updateMusicUI() {
       offBtn.className = 'music-station-btn off-btn';
       offBtn.textContent = 'Turn off music';
       offBtn.addEventListener('click', () => {
-        musicPopoverOpen = false;
         commitLocalChange((st) => {
           st.music = { stationId: null, updatedAt: Date.now(), by: clientId };
         });
@@ -279,8 +268,6 @@ function updateMusicUI() {
       musicStationsEl.appendChild(offBtn);
     }
   }
-
-  musicPopover.classList.toggle('hidden', !musicPopoverOpen || (!userIsOwner && !playing));
 }
 
 function getSelfProfile() {
@@ -455,7 +442,6 @@ async function showLandingScreen() {
   remotePeers = [];
   isReady = false;
   timerPopoverOpen = false;
-  musicPopoverOpen = false;
   lastTimerUpdatedAt = 0;
   stopAudioPlayback();
   openPickerCardId = null;
@@ -602,7 +588,6 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   editingCardId = null;
   openPickerCardId = null;
   timerPopoverOpen = false;
-  musicPopoverOpen = false;
   isReady = false;
   stopAudioPlayback();
   remotePeers = [];
@@ -1283,29 +1268,12 @@ document.addEventListener('click', () => {
     timerPopoverOpen = false;
     updateTimerUI();
   }
-  if (musicPopoverOpen) {
-    musicPopoverOpen = false;
-    updateMusicUI();
-  }
 });
 
-// Music controls
+// Music controls: click toggles mute/unmute when playing; hover shows genre & volume popover
 btnMusic.addEventListener('click', (e) => {
   e.stopPropagation();
-  if (autoplayBlocked && state?.music?.stationId) {
-    autoplayBlocked = false;
-    localMuted = false;
-    radioAudio.volume = localVolume;
-    radioAudio.play().catch(() => {});
-    updateMusicUI();
-    return;
-  }
-  musicPopoverOpen = !musicPopoverOpen;
-  updateMusicUI();
-});
-
-btnMusicMute.addEventListener('click', (e) => {
-  e.stopPropagation();
+  if (!state?.music?.stationId) return;
   if (autoplayBlocked) {
     autoplayBlocked = false;
     localMuted = false;
@@ -1315,7 +1283,7 @@ btnMusicMute.addEventListener('click', (e) => {
     localMuted = !localMuted;
     if (localMuted) {
       radioAudio.pause();
-    } else if (state?.music?.stationId) {
+    } else {
       radioAudio.volume = localVolume;
       radioAudio.play().catch(() => {
         autoplayBlocked = true;
