@@ -74,6 +74,7 @@ const btnTransferOwner = document.getElementById('btn-transfer-owner');
 const btnBlur = document.getElementById('btn-blur');
 const btnHideNames = document.getElementById('btn-hide-names');
 const btnExport = document.getElementById('btn-export');
+const btnClearBoard = document.getElementById('btn-clear-board');
 const btnNew = document.getElementById('btn-new');
 const btnShare = document.getElementById('btn-share');
 const btnThemeCurrent = document.getElementById('btn-theme-current');
@@ -110,6 +111,12 @@ const nameModal = document.getElementById('name-modal');
 const nameModalDesc = document.getElementById('name-modal-desc');
 const nameModalForm = document.getElementById('name-modal-form');
 const nameModalInput = document.getElementById('name-modal-input');
+
+// Clear board confirmation modal refs
+const clearModal = document.getElementById('clear-modal');
+const clearModalDesc = document.getElementById('clear-modal-desc');
+const btnClearCancel = document.getElementById('btn-clear-cancel');
+const btnClearConfirm = document.getElementById('btn-clear-confirm');
 
 function pushStackedItem(container, el, durationMs = 2800, maxItems = 4) {
   while (container.children.length >= maxItems) {
@@ -594,6 +601,39 @@ function closeNameModal() {
   nameModal.classList.add('hidden');
 }
 
+function openClearModal() {
+  if (!state || !isOwner(state, clientId)) return;
+  const activeCount = Object.values(state.cards).filter((c) => !c.deleted).length;
+  if (activeCount === 0) return;
+  clearModalDesc.textContent = `This will permanently remove all ${activeCount} ${activeCount === 1 ? 'card' : 'cards'} from the board for everyone. This cannot be undone.`;
+  clearModal.classList.remove('hidden');
+  requestAnimationFrame(() => btnClearCancel.focus());
+}
+
+function closeClearModal() {
+  clearModal.classList.add('hidden');
+}
+
+function clearBoard() {
+  if (!state || !isOwner(state, clientId)) return;
+  const now = Date.now();
+  editingCardId = null;
+  openPickerCardId = null;
+  closeClearModal();
+
+  commitLocalChange((s) => {
+    s.clearedAt = { value: now, updatedAt: now, by: clientId };
+    for (const card of Object.values(s.cards)) {
+      if (!card.deleted) {
+        card.deleted = true;
+        card.groupId = null;
+        card.updatedAt = now;
+      }
+    }
+  });
+  showToast('Board cleared');
+}
+
 function getRoomIdFromHash() {
   return parseBoardCode(window.location.hash);
 }
@@ -626,6 +666,7 @@ async function showLandingScreen() {
   openPickerCardId = null;
   editingCardId = null;
   closeNameModal();
+  closeClearModal();
 
   boardView.classList.add('hidden');
   presenceWrap.classList.add('hidden');
@@ -798,6 +839,7 @@ function handleRemoteState(remoteState) {
   const prevBlur = Boolean(state?.blurMode?.value);
   const prevHideNames = Boolean(state?.hideNames?.value);
   const prevStationId = state?.music?.stationId || null;
+  const prevClearedAt = state?.clearedAt?.value || 0;
 
   const before = JSON.stringify(state);
   const merged = mergeBoardState(state, remoteState);
@@ -810,6 +852,7 @@ function handleRemoteState(remoteState) {
     const nextBlur = Boolean(state.blurMode?.value);
     const nextHideNames = Boolean(state.hideNames?.value);
     const nextStationId = state.music?.stationId || null;
+    const nextClearedAt = state.clearedAt?.value || 0;
     const nextTimerUpdated = state.timer?.updatedAt || 0;
     const nextTimerEndAt = state.timer?.endAt ?? null;
 
@@ -851,6 +894,9 @@ function handleRemoteState(remoteState) {
         const station = getStationById(nextStationId);
         showToast(station ? `Music: ${station.name}` : 'Music turned off');
       }
+      if (nextClearedAt > prevClearedAt) {
+        showToast('Board cleared by owner');
+      }
     }
 
     render();
@@ -877,6 +923,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   openPickerCardId = null;
   timerPopoverOpen = false;
   transferPopoverOpen = false;
+  closeClearModal();
   isReady = false;
   wasEveryoneReady = false;
   localMuted = true;
@@ -1479,6 +1526,14 @@ function render() {
 
   const allCards = Object.values(state.cards).filter((c) => !c.deleted);
 
+  btnClearBoard.classList.toggle('hidden', !userIsOwner);
+  btnClearBoard.disabled = !userIsOwner || allCards.length === 0;
+  btnClearBoard.title =
+    allCards.length === 0 ? 'No cards to clear' : 'Remove all cards from the board';
+  if (!userIsOwner) {
+    closeClearModal();
+  }
+
   for (const col of COLUMNS) {
     const colCards = allCards
       .filter((c) => c.column === col.id)
@@ -1581,6 +1636,9 @@ document.addEventListener('click', () => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (!clearModal.classList.contains('hidden')) {
+      closeClearModal();
+    }
     if (transferPopoverOpen) {
       transferPopoverOpen = false;
       renderPresenceList();
@@ -1839,6 +1897,24 @@ btnExport.addEventListener('click', async () => {
     a.click();
     URL.revokeObjectURL(url);
     showToast('Markdown downloaded');
+  }
+});
+
+btnClearBoard.addEventListener('click', () => {
+  openClearModal();
+});
+
+btnClearCancel.addEventListener('click', () => {
+  closeClearModal();
+});
+
+btnClearConfirm.addEventListener('click', () => {
+  clearBoard();
+});
+
+clearModal.addEventListener('click', (e) => {
+  if (e.target === clearModal) {
+    closeClearModal();
   }
 });
 

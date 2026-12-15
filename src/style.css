@@ -2174,6 +2174,31 @@ body {
   font-size: 14.5px;
 }
 
+.modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.btn-danger {
+  background: var(--md-danger);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  filter: brightness(1.06);
+  box-shadow: var(--elev-2);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: var(--md-danger-container);
+  border-color: transparent;
+  color: var(--md-danger);
+}
+
 /* M3 Snackbar Toast Stack */
 .toast-stack {
   position: fixed;

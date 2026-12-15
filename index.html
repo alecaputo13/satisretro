@@ -218,6 +218,17 @@
               </svg>
               <span class="btn-label">Copy markdown</span>
             </button>
+
+            <button id="btn-clear-board" class="btn btn-ghost btn-danger-ghost hidden" type="button" title="Remove all cards from the board">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+              </svg>
+              <span class="btn-label">Clear board</span>
+            </button>
           </div>
         </header>
 
@@ -366,6 +377,21 @@
             Continue to board
           </button>
         </form>
+      </div>
+    </div>
+
+    <div id="clear-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="clear-modal-title">Clear board?</h2>
+        </div>
+        <p id="clear-modal-desc" class="modal-desc">
+          This will remove all cards from the board for everyone. This cannot be undone.
+        </p>
+        <div class="modal-actions">
+          <button id="btn-clear-cancel" class="btn btn-ghost" type="button">Cancel</button>
+          <button id="btn-clear-confirm" class="btn btn-danger" type="button">Clear all cards</button>
+        </div>
       </div>
     </div>
 

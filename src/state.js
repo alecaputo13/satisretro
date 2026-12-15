@@ -162,6 +162,7 @@ export function createEmptyState(ownerId = null, initialTitle = 'Team Retro') {
     hideNames: { value: true, updatedAt: ownerId ? now : 0, by: ownerId },
     timer: { endAt: null, durationSec: 300, autoReveal: true, updatedAt: 0, by: null },
     music: { stationId: null, updatedAt: 0, by: null },
+    clearedAt: { value: 0, updatedAt: 0, by: null },
     cards: {},
   };
 }
@@ -287,6 +288,7 @@ export function mergeBoardState(local, remote) {
     hideNames: mergeOwnerSetting(local.hideNames, remote.hideNames, ownerId),
     timer: mergeTimer(local.timer, remote.timer, ownerId),
     music: mergeMusic(local.music, remote.music, ownerId),
+    clearedAt: mergeOwnerSetting(local.clearedAt, remote.clearedAt, ownerId),
     cards: {},
   };
 
@@ -295,8 +297,15 @@ export function mergeBoardState(local, remote) {
     ...Object.keys(remote.cards || {}),
   ]);
 
+  const clearThreshold = next.clearedAt?.value || 0;
   for (const id of cardIds) {
-    next.cards[id] = mergeCard(local.cards?.[id], remote.cards?.[id]);
+    const mergedCard = mergeCard(local.cards?.[id], remote.cards?.[id]);
+    if (clearThreshold > 0 && !mergedCard.deleted && (mergedCard.createdAt || 0) <= clearThreshold) {
+      mergedCard.deleted = true;
+      mergedCard.groupId = null;
+      mergedCard.updatedAt = Math.max(mergedCard.updatedAt || 0, clearThreshold);
+    }
+    next.cards[id] = mergedCard;
   }
 
   return next;
