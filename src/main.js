@@ -508,8 +508,6 @@ function checkAllReady() {
       };
     });
     lastTimerUpdatedAt = now;
-    setLocalReady(false);
-    wasEveryoneReady = false;
     updateTimerUI();
     scheduleTimerAutoClear(now);
     showToast('Everyone is ready! All cards revealed');
@@ -580,7 +578,6 @@ function handleTimerTick() {
       }
     });
     lastTimerUpdatedAt = now;
-    setLocalReady(false);
     updateTimerUI();
     scheduleTimerAutoClear(now);
     showToast(autoReveal ? "Time's up! All cards revealed" : "Time's up!");
@@ -859,20 +856,23 @@ function handleRemoteState(remoteState) {
 
     if (nextTimerUpdated !== prevTimerUpdated && nextTimerUpdated !== lastTimerUpdatedAt) {
       lastTimerUpdatedAt = nextTimerUpdated;
-      // Reset local ready state whenever a new timer starts or ends
-      if (isReady) {
-        setLocalReady(false);
+      const isNewTimerStart = Boolean(nextTimerEndAt && nextTimerEndAt > Date.now());
+      // Only reset local ready state when a new timer starts
+      if (isNewTimerStart) {
+        if (isReady) {
+          setLocalReady(false);
+        }
+        wasEveryoneReady = false;
       }
       if (nextTimerEndAt === 0 && !wasEveryoneReady) {
         const revealed = prevBlur && !nextBlur;
         showToast(revealed ? "Time's up! All cards revealed" : "Time's up!");
-      } else if (hadOwnerBefore && nextTimerEndAt && nextTimerEndAt > Date.now()) {
+      } else if (hadOwnerBefore && isNewTimerStart) {
         const mins = Math.max(1, Math.round((state.timer.durationSec || 300) / 60));
         showToast(`Timer started (${mins}m)`);
       } else if (hadOwnerBefore && nextTimerEndAt === null && prevTimerEndAt && prevTimerEndAt > Date.now()) {
         showToast('Timer stopped');
       }
-      wasEveryoneReady = false;
     }
 
     if (hadOwnerBefore) {
