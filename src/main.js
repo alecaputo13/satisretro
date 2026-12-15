@@ -562,12 +562,6 @@ function renderPresenceList() {
 
     li.append(dot, nameSpan);
 
-    if (user.ready) {
-      const readyTag = document.createElement('span');
-      readyTag.className = 'presence-tag ready';
-      readyTag.textContent = 'ready';
-      li.appendChild(readyTag);
-    }
     if (user.isSelf) {
       const tag = document.createElement('span');
       tag.className = 'presence-tag';
