@@ -114,6 +114,14 @@
       <div id="board-view" class="board-view hidden">
         <header class="topbar">
           <div class="topbar-left">
+            <div class="name-badge" title="Your name for this board">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <span id="author-name" class="name-badge-text"></span>
+            </div>
+
             <button id="btn-new" class="btn btn-ghost" type="button" title="Open a new board in a new tab">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -211,14 +219,6 @@
               </svg>
               <span class="btn-label">Copy markdown</span>
             </button>
-
-            <div class="name-badge" title="Your name for this board">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-                <circle cx="12" cy="7" r="4" />
-              </svg>
-              <span id="author-name" class="name-badge-text"></span>
-            </div>
           </div>
         </header>
 
