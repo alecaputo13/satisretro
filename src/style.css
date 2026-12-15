@@ -467,6 +467,25 @@ body {
   border-color: transparent;
 }
 
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.btn:disabled:active {
+  transform: none;
+}
+
+.btn-ghost:disabled:hover {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.btn-ghost.active:disabled:hover {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
 .btn-primary {
   background: var(--primary);
   color: #ffffff;
@@ -670,7 +689,8 @@ body {
   color: var(--text);
 }
 
-.card.blurred .card-body {
+.card.blurred .card-body,
+.card.blurred .card-author {
   filter: blur(6px);
   user-select: none;
   pointer-events: none;

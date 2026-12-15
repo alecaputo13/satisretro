@@ -20,6 +20,7 @@ export const COLUMNS = [
 ];
 
 const STORAGE_PREFIX = 'satisretro:board:';
+const NAME_PREFIX = 'satisretro:name:';
 const BOARD_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 
 export function getOrCreateClientId() {
@@ -32,12 +33,34 @@ export function getOrCreateClientId() {
   return id;
 }
 
-export function getSavedAuthorName() {
-  return (localStorage.getItem('satisretro:authorName') || '').trim();
+export function getSavedBoardName(roomId) {
+  if (!roomId) return '';
+  try {
+    const raw = localStorage.getItem(NAME_PREFIX + roomId);
+    if (!raw) return '';
+    const parsed = JSON.parse(raw);
+    if (!parsed?.name || Date.now() - parsed.savedAt > BOARD_TTL_MS) {
+      localStorage.removeItem(NAME_PREFIX + roomId);
+      return '';
+    }
+    return String(parsed.name).trim();
+  } catch {
+    localStorage.removeItem(NAME_PREFIX + roomId);
+    return '';
+  }
 }
 
-export function saveAuthorName(name) {
-  localStorage.setItem('satisretro:authorName', name.trim().slice(0, 32));
+export function saveBoardName(roomId, name) {
+  if (!roomId) return;
+  const trimmed = name.trim().slice(0, 32);
+  try {
+    localStorage.setItem(
+      NAME_PREFIX + roomId,
+      JSON.stringify({ savedAt: Date.now(), name: trimmed })
+    );
+  } catch {
+    // ignore
+  }
 }
 
 export function generateRoomId() {
@@ -60,6 +83,7 @@ export function createEmptyState(ownerId = null) {
     owner: ownerId ? { id: ownerId, createdAt: Date.now() } : null,
     title: { value: 'Team Retro', updatedAt: 0 },
     blurMode: { value: false, updatedAt: 0, by: null },
+    hideNames: { value: false, updatedAt: 0, by: null },
     cards: {},
   };
 }
@@ -68,10 +92,21 @@ function mergeOwner(localOwner, remoteOwner) {
   if (!localOwner?.id && !remoteOwner?.id) return null;
   if (!localOwner?.id) return { ...remoteOwner };
   if (!remoteOwner?.id) return { ...localOwner };
-  // Earliest board creator wins deterministically
   if (remoteOwner.createdAt < localOwner.createdAt) return { ...remoteOwner };
   if (remoteOwner.createdAt > localOwner.createdAt) return { ...localOwner };
   return remoteOwner.id < localOwner.id ? { ...remoteOwner } : { ...localOwner };
+}
+
+function mergeOwnerSetting(localSetting, remoteSetting, ownerId) {
+  const base = { ...(localSetting || { value: false, updatedAt: 0, by: null }) };
+  if (
+    remoteSetting &&
+    remoteSetting.updatedAt > (base.updatedAt || 0) &&
+    (!ownerId || !remoteSetting.by || remoteSetting.by === ownerId)
+  ) {
+    return { ...remoteSetting };
+  }
+  return base;
 }
 
 export function mergeCard(localCard, remoteCard) {
@@ -85,7 +120,6 @@ export function mergeCard(localCard, remoteCard) {
 
   const base = remoteWins ? structuredClone(remoteCard) : structuredClone(localCard);
 
-  // Always merge votes independently per clientId so concurrent upvotes are preserved
   const mergedVotes = {};
   const voterIds = new Set([
     ...Object.keys(localCard.votes || {}),
@@ -112,16 +146,7 @@ export function mergeBoardState(local, remote) {
   if (!remote || typeof remote !== 'object') return local;
 
   const owner = mergeOwner(local.owner, remote.owner);
-
-  // Only accept blurMode updates authored by the board owner
-  let blurMode = { ...(local.blurMode || { value: false, updatedAt: 0, by: null }) };
-  if (
-    remote.blurMode &&
-    remote.blurMode.updatedAt > (blurMode.updatedAt || 0) &&
-    (!owner?.id || !remote.blurMode.by || remote.blurMode.by === owner.id)
-  ) {
-    blurMode = { ...remote.blurMode };
-  }
+  const ownerId = owner?.id || null;
 
   const next = {
     owner,
@@ -129,7 +154,8 @@ export function mergeBoardState(local, remote) {
       remote.title && remote.title.updatedAt > (local.title?.updatedAt || 0)
         ? { ...remote.title }
         : { ...local.title },
-    blurMode,
+    blurMode: mergeOwnerSetting(local.blurMode, remote.blurMode, ownerId),
+    hideNames: mergeOwnerSetting(local.hideNames, remote.hideNames, ownerId),
     cards: {},
   };
 
@@ -167,7 +193,7 @@ export function purgeExpiredBoards() {
   const keysToRemove = [];
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && key.startsWith(STORAGE_PREFIX)) {
+    if (key && (key.startsWith(STORAGE_PREFIX) || key.startsWith(NAME_PREFIX))) {
       try {
         const parsed = JSON.parse(localStorage.getItem(key));
         if (!parsed?.savedAt || now - parsed.savedAt > BOARD_TTL_MS) {
@@ -212,6 +238,7 @@ export function saveBoardState(roomId, state) {
 
 export function exportBoardToMarkdown(state) {
   const dateStr = new Date().toISOString().slice(0, 10);
+  const hideNames = Boolean(state.hideNames?.value);
   const lines = [`# ${state.title.value || 'Team Retro'} (${dateStr})`, ''];
 
   for (const col of COLUMNS) {
@@ -226,7 +253,7 @@ export function exportBoardToMarkdown(state) {
       for (const card of colCards) {
         const votes = countVotes(card);
         const voteTag = votes > 0 ? ` (+${votes})` : '';
-        const authorTag = card.authorName ? ` — *${card.authorName}*` : '';
+        const authorTag = !hideNames && card.authorName ? ` — *${card.authorName}*` : '';
         const text = card.text.replace(/\n+/g, ' ').trim();
         lines.push(`- ${text}${voteTag}${authorTag}`);
       }

@@ -5,12 +5,12 @@ import {
   exportBoardToMarkdown,
   generateRoomId,
   getOrCreateClientId,
-  getSavedAuthorName,
+  getSavedBoardName,
   hasVoted,
   isOwner,
   loadBoardState,
   mergeBoardState,
-  saveAuthorName,
+  saveBoardName,
   saveBoardState,
 } from './state.js';
 import { createRoomSync } from './sync.js';
@@ -33,8 +33,8 @@ const authorInput = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
 const presenceText = document.getElementById('presence-text');
 const presenceListEl = document.getElementById('presence-list');
-const blurStatusBadge = document.getElementById('blur-status-badge');
 const btnBlur = document.getElementById('btn-blur');
+const btnHideNames = document.getElementById('btn-hide-names');
 const btnSort = document.getElementById('btn-sort');
 const btnExport = document.getElementById('btn-export');
 const btnNew = document.getElementById('btn-new');
@@ -58,7 +58,7 @@ function showToast(message) {
 }
 
 function getCurrentUserName() {
-  return authorInput.value.trim() || getSavedAuthorName();
+  return authorInput.value.trim() || getSavedBoardName(roomId);
 }
 
 function getSelfProfile() {
@@ -70,9 +70,9 @@ function getSelfProfile() {
 
 function openNameModal(isCreator = false) {
   nameModalDesc.textContent = isCreator
-    ? 'Enter your name to create this retro board. You will be the board owner.'
-    : 'Enter your name to join this retro board so teammates can see who is online.';
-  nameModalInput.value = getSavedAuthorName();
+    ? 'Enter your name for this board. You will be the board owner.'
+    : 'Enter your name for this board so teammates can see who is online.';
+  nameModalInput.value = '';
   nameModal.classList.remove('hidden');
   requestAnimationFrame(() => nameModalInput.focus());
 }
@@ -193,11 +193,18 @@ async function joinBoard(nextRoomId, { isCreator = false } = {}) {
   connectionStatus = 'connecting';
   state = loadBoardState(roomId, isCreator ? clientId : null);
   saveBoardState(roomId, state);
+
+  // Per-board name: never carries over from another board
+  const boardName = getSavedBoardName(roomId);
+  authorInput.value = boardName;
+
   render();
   updatePresenceUI();
 
-  if (!getCurrentUserName()) {
+  if (!boardName) {
     openNameModal(isCreator);
+  } else {
+    closeNameModal();
   }
 
   roomSync = createRoomSync(roomId, {
@@ -365,8 +372,9 @@ function buildColumnsSkeleton() {
 function createCardElement(card) {
   const el = document.createElement('article');
   const isOwn = card.authorId === clientId;
-  // Even the owner cannot see other people's cards while blurMode is enabled
+  // Even the owner cannot see other people's cards (text or name) while blurMode is enabled
   const isBlurred = Boolean(state.blurMode?.value) && !isOwn;
+  const hideNames = Boolean(state.hideNames?.value);
   const votes = countVotes(card);
   const voted = hasVoted(card, clientId);
 
@@ -444,9 +452,12 @@ function createCardElement(card) {
   const footer = document.createElement('div');
   footer.className = 'card-footer';
 
-  const author = document.createElement('span');
-  author.className = 'card-author';
-  author.textContent = card.authorName ? card.authorName : 'Anonymous';
+  if (!hideNames) {
+    const author = document.createElement('span');
+    author.className = 'card-author';
+    author.textContent = card.authorName ? card.authorName : 'Anonymous';
+    footer.appendChild(author);
+  }
 
   const controls = document.createElement('div');
   controls.className = 'card-controls';
@@ -499,7 +510,7 @@ function createCardElement(card) {
     controls.append(editBtn, delBtn);
   }
 
-  footer.append(author, controls);
+  footer.appendChild(controls);
   el.append(body, footer);
   return el;
 }
@@ -514,14 +525,43 @@ function render() {
 
   const userIsOwner = isOwner(state, clientId);
   const blurActive = Boolean(state.blurMode?.value);
+  const hideNamesActive = Boolean(state.hideNames?.value);
 
-  // Only the board owner can toggle blur mode
-  btnBlur.classList.toggle('hidden', !userIsOwner);
+  // Always visible to everyone; only the board owner can toggle
+  btnBlur.disabled = !userIsOwner;
   btnBlur.classList.toggle('active', blurActive);
-  btnBlur.querySelector('.btn-label').textContent = blurActive ? 'Reveal all' : 'Hide others';
+  btnBlur.querySelector('.btn-label').textContent = userIsOwner
+    ? blurActive
+      ? 'Reveal all'
+      : 'Hide others'
+    : blurActive
+      ? 'Cards hidden'
+      : 'Cards visible';
+  btnBlur.title = userIsOwner
+    ? blurActive
+      ? 'Click to reveal all cards to everyone'
+      : "Blur other people's cards while writing"
+    : blurActive
+      ? 'Cards are currently hidden (only the board owner can reveal them)'
+      : 'Cards are currently visible (only the board owner can hide them)';
 
-  // Non-owners see a read-only indicator when cards are hidden
-  blurStatusBadge.classList.toggle('hidden', userIsOwner || !blurActive);
+  // Always visible to everyone; only the board owner can toggle
+  btnHideNames.disabled = !userIsOwner;
+  btnHideNames.classList.toggle('active', hideNamesActive);
+  btnHideNames.querySelector('.btn-label').textContent = userIsOwner
+    ? hideNamesActive
+      ? 'Names hidden'
+      : 'Hide names'
+    : hideNamesActive
+      ? 'Names hidden'
+      : 'Names shown';
+  btnHideNames.title = userIsOwner
+    ? hideNamesActive
+      ? 'Click to show author names on cards'
+      : 'Do not show author names on cards'
+    : hideNamesActive
+      ? 'Author names on cards are hidden by the board owner'
+      : 'Author names are shown on cards (only the board owner can change this)';
 
   btnSort.classList.toggle('active', sortByVotes);
 
@@ -576,7 +616,7 @@ nameModalForm.addEventListener('submit', (e) => {
     nameModalInput.focus();
     return;
   }
-  saveAuthorName(name);
+  saveBoardName(roomId, name);
   authorInput.value = name;
   closeNameModal();
   renderPresenceList();
@@ -593,11 +633,10 @@ titleInput.addEventListener('input', () => {
   });
 });
 
-authorInput.value = getSavedAuthorName();
 authorInput.addEventListener('input', () => {
   const trimmed = authorInput.value.trim();
   if (trimmed) {
-    saveAuthorName(trimmed);
+    saveBoardName(roomId, trimmed);
     renderPresenceList();
     if (roomSync) {
       roomSync.broadcastProfile(getSelfProfile());
@@ -607,7 +646,7 @@ authorInput.addEventListener('input', () => {
 
 authorInput.addEventListener('blur', () => {
   if (!authorInput.value.trim()) {
-    const saved = getSavedAuthorName();
+    const saved = getSavedBoardName(roomId);
     if (saved) {
       authorInput.value = saved;
     } else {
@@ -628,6 +667,18 @@ btnBlur.addEventListener('click', () => {
   showToast(state.blurMode.value ? "Other people's cards are hidden" : 'All cards revealed for everyone');
 });
 
+btnHideNames.addEventListener('click', () => {
+  if (!isOwner(state, clientId)) return;
+  commitLocalChange((s) => {
+    s.hideNames = {
+      value: !s.hideNames?.value,
+      updatedAt: Date.now(),
+      by: clientId,
+    };
+  });
+  showToast(state.hideNames.value ? 'Author names hidden on all cards' : 'Author names shown on cards');
+});
+
 btnSort.addEventListener('click', () => {
   sortByVotes = !sortByVotes;
   render();
@@ -641,7 +692,9 @@ btnExport.addEventListener('click', async () => {
         cards: Object.fromEntries(
           Object.entries(state.cards).map(([id, card]) => [
             id,
-            card.authorId === clientId ? card : { ...card, text: '[Hidden until revealed]' },
+            card.authorId === clientId
+              ? card
+              : { ...card, text: '[Hidden until revealed]', authorName: '' },
           ])
         ),
       }
