@@ -41,34 +41,35 @@
           </div>
 
           <div class="landing-stack">
-            <div class="landing-card landing-identity-card">
-              <label class="field">
-                <span class="field-label">Your name</span>
-                <input
-                  id="landing-user-name"
-                  class="modal-input"
-                  type="text"
-                  maxlength="32"
-                  placeholder="Enter your name"
-                  autocomplete="name"
-                  required
-                />
-              </label>
+            <div class="landing-name-pill">
+              <svg class="icon landing-name-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
+              <input
+                id="landing-user-name"
+                class="landing-name-input"
+                type="text"
+                maxlength="32"
+                placeholder="Your name"
+                aria-label="Your name"
+                autocomplete="name"
+                required
+              />
             </div>
 
             <div class="landing-card landing-actions-card">
               <form id="create-board-form" class="landing-section">
-                <h2>Create a new board</h2>
                 <input
                   id="create-board-title"
                   class="modal-input"
                   type="text"
                   maxlength="60"
-                  placeholder="Team Retro"
+                  placeholder="Board name (Team Retro)"
                   aria-label="Board name"
                 />
                 <button class="btn btn-primary modal-submit" type="submit">
-                  Create board
+                  Create a new board
                 </button>
               </form>
 
@@ -77,7 +78,6 @@
               </div>
 
               <form id="join-board-form" class="landing-section">
-                <h3>Join an existing board</h3>
                 <input
                   id="join-board-code"
                   class="modal-input"
@@ -87,7 +87,7 @@
                   aria-label="Board code or link"
                 />
                 <button class="btn btn-tonal modal-submit" type="submit">
-                  Join board
+                  Join existing board
                 </button>
               </form>
             </div>
