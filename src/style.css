@@ -261,33 +261,37 @@ body {
   line-height: 1.55;
 }
 
+.landing-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .landing-card {
   background: var(--md-surface-container-low);
   border: 1px solid var(--md-outline-variant);
   border-radius: var(--shape-xl);
-  padding: 28px;
+  padding: 24px 26px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
   box-shadow: var(--elev-1);
+}
+
+.landing-identity-card {
+  padding: 20px 26px;
 }
 
 .landing-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-
-.landing-section-header {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+  gap: 10px;
 }
 
 .landing-card h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--md-on-surface);
@@ -296,16 +300,9 @@ body {
 .landing-card h3 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--md-on-surface-variant);
-}
-
-.landing-card-desc {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.45;
+  letter-spacing: -0.015em;
   color: var(--md-on-surface-variant);
 }
 
@@ -327,24 +324,6 @@ body {
   flex: 1;
   height: 1px;
   background: var(--md-outline-variant);
-}
-
-.landing-join-row {
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-}
-
-.landing-join-row .modal-input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-}
-
-.landing-join-btn {
-  height: 44px;
-  padding: 0 20px;
-  flex-shrink: 0;
 }
 
 .field {

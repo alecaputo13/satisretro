@@ -40,49 +40,44 @@
             </p>
           </div>
 
-          <div class="landing-card landing-main-card">
-            <label class="field">
-              <span class="field-label">Your name</span>
-              <input
-                id="landing-user-name"
-                class="modal-input"
-                type="text"
-                maxlength="32"
-                placeholder="e.g. Alex"
-                autocomplete="name"
-                required
-              />
-            </label>
-
-            <form id="create-board-form" class="landing-section landing-primary-section">
-              <div class="landing-section-header">
-                <h2>Create a new board</h2>
-                <p class="landing-card-desc">Start a fresh retro and share the link with your team.</p>
-              </div>
+          <div class="landing-stack">
+            <div class="landing-card landing-identity-card">
               <label class="field">
-                <span class="field-label">Board name</span>
+                <span class="field-label">Your name</span>
+                <input
+                  id="landing-user-name"
+                  class="modal-input"
+                  type="text"
+                  maxlength="32"
+                  placeholder="Enter your name"
+                  autocomplete="name"
+                  required
+                />
+              </label>
+            </div>
+
+            <div class="landing-card landing-actions-card">
+              <form id="create-board-form" class="landing-section">
+                <h2>Create a new board</h2>
                 <input
                   id="create-board-title"
                   class="modal-input"
                   type="text"
                   maxlength="60"
                   placeholder="Team Retro"
+                  aria-label="Board name"
                 />
-              </label>
-              <button class="btn btn-primary modal-submit" type="submit">
-                Create board
-              </button>
-            </form>
+                <button class="btn btn-primary modal-submit" type="submit">
+                  Create board
+                </button>
+              </form>
 
-            <div class="landing-divider" role="separator" aria-label="or">
-              <span>or</span>
-            </div>
-
-            <form id="join-board-form" class="landing-section landing-secondary-section">
-              <div class="landing-section-header">
-                <h3>Join an existing board</h3>
+              <div class="landing-divider" role="separator" aria-label="or">
+                <span>or</span>
               </div>
-              <div class="landing-join-row">
+
+              <form id="join-board-form" class="landing-section">
+                <h3>Join an existing board</h3>
                 <input
                   id="join-board-code"
                   class="modal-input"
@@ -91,11 +86,11 @@
                   placeholder="Board code or link"
                   aria-label="Board code or link"
                 />
-                <button class="btn btn-tonal landing-join-btn" type="submit">
-                  Join
+                <button class="btn btn-tonal modal-submit" type="submit">
+                  Join board
                 </button>
-              </div>
-            </form>
+              </form>
+            </div>
           </div>
         </div>
       </section>
