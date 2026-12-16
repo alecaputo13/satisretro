@@ -2,6 +2,43 @@ import { joinRoom } from 'trystero';
 
 const APP_ID = 'satisretro-webrtc-v1';
 
+// Verified Nostr relays that accept ephemeral WebRTC signaling events
+const RELAY_URLS = [
+  'wss://nostr.azzamo.net',
+  'wss://fanfares.nostr1.com',
+  'wss://bucket.coracle.social',
+  'wss://nostr-01.yakihonne.com',
+  'wss://relay.nostr.net',
+  'wss://nostrelay.circum.space',
+];
+
+// Metered.ca TURN/TURNS servers (includes TCP & TLS on port 443 for corporate firewalls & mobile CGNAT)
+const TURN_SERVERS = [
+  {
+    urls: 'stun:stun.relay.metered.ca:80',
+  },
+  {
+    urls: 'turn:global.relay.metered.ca:80',
+    username: '905a15c364cd3ffc2c91be83',
+    credential: 'uMpu12OsWT1u27za',
+  },
+  {
+    urls: 'turn:global.relay.metered.ca:80?transport=tcp',
+    username: '905a15c364cd3ffc2c91be83',
+    credential: 'uMpu12OsWT1u27za',
+  },
+  {
+    urls: 'turn:global.relay.metered.ca:443',
+    username: '905a15c364cd3ffc2c91be83',
+    credential: 'uMpu12OsWT1u27za',
+  },
+  {
+    urls: 'turns:global.relay.metered.ca:443?transport=tcp',
+    username: '905a15c364cd3ffc2c91be83',
+    credential: 'uMpu12OsWT1u27za',
+  },
+];
+
 export function createRoomSync(
   roomId,
   { getState, getSelfProfile, onRemoteState, onPeersChange, onStatusChange }
@@ -95,7 +132,14 @@ export function createRoomSync(
   // Cross-device P2P WebRTC sync via Trystero (Nostr relays for signaling)
   try {
     onStatusChange('connecting');
-    room = joinRoom({ appId: APP_ID }, roomId);
+    room = joinRoom(
+      {
+        appId: APP_ID,
+        relayConfig: { urls: RELAY_URLS },
+        turnConfig: TURN_SERVERS,
+      },
+      roomId
+    );
     syncAction = room.makeAction('board-sync');
     presenceAction = room.makeAction('presence');
 
@@ -141,6 +185,7 @@ export function createRoomSync(
 
     room.onError((err) => {
       if (closed) return;
+      console.warn('[SatisRetro WebRTC]', err);
       if (err?.code === 'relay-failed') {
         onStatusChange('offline');
       }
