@@ -116,12 +116,12 @@
               <span class="btn-label">New board</span>
             </button>
 
-            <button id="btn-share" class="btn btn-primary" type="button">
+            <button id="btn-share" class="btn btn-primary" type="button" title="Copy board link">
               <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
                 <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
               </svg>
-              <span>Share link</span>
+              <span class="btn-label">Share link</span>
             </button>
 
             <input
@@ -224,6 +224,76 @@
                 <line x1="12" y1="15" x2="12" y2="3" />
               </svg>
             </button>
+
+            <div id="mobile-menu-wrap" class="mobile-menu-wrap">
+              <button id="btn-mobile-menu" class="btn btn-ghost btn-icon" type="button" title="More options" aria-label="More options" aria-haspopup="true" aria-expanded="false">
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+                  <circle cx="12" cy="5" r="2" />
+                  <circle cx="12" cy="12" r="2" />
+                  <circle cx="12" cy="19" r="2" />
+                </svg>
+              </button>
+              <div id="mobile-menu-popover" class="mobile-menu-popover hidden" role="menu" aria-label="Board menu">
+                <div class="mobile-menu-user">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
+                  <span id="mobile-menu-username" class="mobile-menu-username"></span>
+                  <span id="mobile-menu-owner-tag" class="presence-tag owner hidden">owner</span>
+                </div>
+                <div class="mobile-menu-divider"></div>
+                <button id="mm-timer" class="mobile-menu-item hidden" type="button" role="menuitem">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="13" r="8" />
+                    <path d="M12 9v4l2.5 1.5" />
+                    <path d="M9 2h6" />
+                  </svg>
+                  <span>Timer</span>
+                </button>
+                <button id="mm-blur" class="mobile-menu-item" type="button" role="menuitem">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>
+                  <span class="mm-label">Show cards</span>
+                </button>
+                <button id="mm-hide-names" class="mobile-menu-item" type="button" role="menuitem">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"></svg>
+                  <span class="mm-label">Show names</span>
+                </button>
+                <button id="mm-transfer" class="mobile-menu-item hidden" type="button" role="menuitem">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 18h20l-2-10-5 4-3-6-3 6-5-4-2 10z" />
+                  </svg>
+                  <span>Change owner</span>
+                </button>
+                <button id="mm-clear" class="mobile-menu-item danger hidden" type="button" role="menuitem">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6" />
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                    <path d="M10 11v6" />
+                    <path d="M14 11v6" />
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                  </svg>
+                  <span>Clear board</span>
+                </button>
+                <div class="mobile-menu-divider"></div>
+                <button id="mm-export" class="mobile-menu-item" type="button" role="menuitem">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                  </svg>
+                  <span>Copy markdown</span>
+                </button>
+                <button id="mm-new" class="mobile-menu-item" type="button" role="menuitem">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                    <polyline points="15 3 21 3 21 9" />
+                    <line x1="10" y1="14" x2="21" y2="3" />
+                  </svg>
+                  <span>New board</span>
+                </button>
+              </div>
+            </div>
           </div>
         </header>
 

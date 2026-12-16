@@ -2266,6 +2266,101 @@ body {
   transform: translateY(0) scale(1);
 }
 
+/* Mobile overflow menu (hidden on desktop) */
+.mobile-menu-wrap {
+  display: none;
+  position: relative;
+}
+
+.mobile-menu-popover {
+  position: fixed;
+  top: 62px;
+  right: 12px;
+  width: 248px;
+  max-width: calc(100vw - 24px);
+  background: var(--md-surface-container-high);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--shape-lg);
+  box-shadow: var(--elev-3);
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 50;
+}
+
+.mobile-menu-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+}
+
+.mobile-menu-user .icon {
+  color: var(--md-on-surface-variant);
+  width: 15px;
+  height: 15px;
+}
+
+.mobile-menu-username {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-menu-divider {
+  height: 1px;
+  background: var(--md-outline-variant);
+  margin: 4px 6px;
+}
+
+.mobile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--shape-sm);
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+
+.mobile-menu-item:hover:not(:disabled),
+.mobile-menu-item:active:not(:disabled) {
+  background: var(--md-surface-container-highest);
+}
+
+.mobile-menu-item.active {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.mobile-menu-item.danger {
+  color: var(--md-danger);
+}
+
+.mobile-menu-item.danger:hover:not(:disabled) {
+  background: var(--md-danger-container);
+}
+
+.mobile-menu-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 /* ==========================================================================
    Responsive & Touch (Mobile-only — Desktop unchanged)
    ========================================================================== */
@@ -2281,16 +2376,25 @@ body {
 
 @media (max-width: 768px) {
   .topbar {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
-    padding: 10px 12px;
+    height: 56px;
+    padding: 0 12px;
   }
 
   .topbar-left {
-    width: 100%;
+    flex: 1;
+    min-width: 0;
     flex-wrap: nowrap;
     gap: 6px;
+  }
+
+  .topbar-left .name-badge,
+  .topbar-left #btn-new {
+    display: none;
   }
 
   .topbar-left .board-title-input {
@@ -2298,51 +2402,32 @@ body {
     flex: 1;
     min-width: 0;
     width: auto;
-    font-size: 16px;
+    font-size: 17px;
     padding: 4px 6px;
   }
 
-  .topbar-left .name-badge {
-    max-width: 88px;
-    padding: 0 2px;
-    font-size: 12.5px;
-  }
-
-  .topbar-left #btn-new,
   .topbar-left #btn-share {
-    height: 34px;
-    padding: 0 10px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
     flex-shrink: 0;
   }
 
-  .topbar-left #btn-new {
-    width: 34px;
-    padding: 0;
-  }
-
-  .topbar-left #btn-new .btn-label,
   .topbar-left #btn-share .btn-label {
     display: none;
   }
 
   .topbar-right {
-    width: 100%;
+    flex: 0 0 auto;
     flex-wrap: nowrap;
-    justify-content: space-between;
-    gap: 5px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .topbar-right::-webkit-scrollbar {
-    display: none;
+    gap: 6px;
   }
 
   .topbar-right .btn {
-    height: 32px;
-    padding: 0 9px;
-    font-size: 11.5px;
-    gap: 4px;
+    height: 36px;
+    padding: 0 11px;
+    font-size: 12.5px;
+    gap: 5px;
     flex-shrink: 0;
   }
 
@@ -2351,27 +2436,30 @@ body {
     display: none;
   }
 
+  /* Move secondary/owner buttons into the clean overflow menu on mobile */
+  #btn-blur,
+  #btn-hide-names,
+  #btn-transfer-owner,
+  #btn-clear-board,
+  #btn-export,
   #btn-timer:not(.running):not(.warning):not(.finished) {
-    width: 32px;
-    padding: 0;
-  }
-
-  #btn-timer:not(.running):not(.warning):not(.finished) #timer-label {
     display: none;
   }
 
-  #btn-blur,
-  #btn-hide-names,
-  .topbar-right .btn-icon {
-    width: 32px;
-    height: 32px;
+  .mobile-menu-wrap {
+    display: inline-flex;
+  }
+
+  #btn-mobile-menu {
+    width: 36px;
+    height: 36px;
     padding: 0;
   }
 
   .timer-popover,
   .transfer-popover {
     position: fixed;
-    top: 104px;
+    top: 62px;
     left: 12px;
     right: 12px;
     width: auto;

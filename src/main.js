@@ -34,6 +34,7 @@ let isReady = false;
 let wasEveryoneReady = false;
 let timerPopoverOpen = false;
 let transferPopoverOpen = false;
+let mobileMenuOpen = false;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
 let timerClearTimeoutId = null;
@@ -73,6 +74,17 @@ const transferWrap = document.getElementById('transfer-wrap');
 const btnTransferOwner = document.getElementById('btn-transfer-owner');
 const transferPopover = document.getElementById('transfer-popover');
 const transferListEl = document.getElementById('transfer-list');
+const btnMobileMenu = document.getElementById('btn-mobile-menu');
+const mobileMenuPopover = document.getElementById('mobile-menu-popover');
+const mobileMenuUsername = document.getElementById('mobile-menu-username');
+const mobileMenuOwnerTag = document.getElementById('mobile-menu-owner-tag');
+const mmTimer = document.getElementById('mm-timer');
+const mmBlur = document.getElementById('mm-blur');
+const mmHideNames = document.getElementById('mm-hide-names');
+const mmTransfer = document.getElementById('mm-transfer');
+const mmClear = document.getElementById('mm-clear');
+const mmExport = document.getElementById('mm-export');
+const mmNew = document.getElementById('mm-new');
 const helpSwitcher = document.querySelector('.help-switcher');
 const btnHelp = document.getElementById('btn-help');
 const helpPopover = document.querySelector('.help-popover');
@@ -104,6 +116,44 @@ const musicVolumePct = document.getElementById('music-volume-pct');
 
 const isTouchDevice = () =>
   Boolean(window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches);
+
+function closeMobileMenu() {
+  if (!mobileMenuOpen) return;
+  mobileMenuOpen = false;
+  mobileMenuPopover.classList.add('hidden');
+  btnMobileMenu.classList.remove('active');
+  btnMobileMenu.setAttribute('aria-expanded', 'false');
+}
+
+function updateMobileMenuUI() {
+  if (!state) return;
+  const userIsOwner = isOwner(state, clientId);
+  const blurActive = Boolean(state.blurMode?.value);
+  const hideNamesActive = Boolean(state.hideNames?.value);
+  const activeCardCount = Object.values(state.cards).filter((c) => !c.deleted).length;
+
+  mobileMenuUsername.textContent = getCurrentUserName() || '—';
+  mobileMenuOwnerTag.classList.toggle('hidden', !userIsOwner);
+
+  mmTimer.classList.toggle('hidden', !userIsOwner);
+  mmTransfer.classList.toggle('hidden', !userIsOwner);
+  mmClear.classList.toggle('hidden', !userIsOwner);
+  mmClear.disabled = !userIsOwner || activeCardCount === 0;
+
+  mmBlur.disabled = !userIsOwner;
+  mmBlur.classList.toggle('active', blurActive);
+  mmBlur.querySelector('svg').innerHTML = blurActive ? BLUR_ICONS.hidden : BLUR_ICONS.visible;
+  mmBlur.querySelector('.mm-label').textContent = btnBlur.querySelector('.btn-label').textContent;
+
+  mmHideNames.disabled = !userIsOwner;
+  mmHideNames.classList.toggle('active', hideNamesActive);
+  mmHideNames.querySelector('svg').innerHTML = hideNamesActive ? NAMES_ICONS.hidden : NAMES_ICONS.visible;
+  mmHideNames.querySelector('.mm-label').textContent = btnHideNames.querySelector('.btn-label').textContent;
+
+  mobileMenuPopover.classList.toggle('hidden', !mobileMenuOpen);
+  btnMobileMenu.classList.toggle('active', mobileMenuOpen);
+  btnMobileMenu.setAttribute('aria-expanded', String(mobileMenuOpen));
+}
 
 function closeMobilePopovers(except = null) {
   const wraps = [presenceWrap, musicWrap, helpSwitcher, themeSwitcher];
@@ -686,6 +736,7 @@ async function showLandingScreen() {
   wasEveryoneReady = false;
   timerPopoverOpen = false;
   transferPopoverOpen = false;
+  closeMobileMenu();
   lastTimerUpdatedAt = 0;
   stopAudioPlayback();
   openPickerCardId = null;
@@ -951,6 +1002,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   openPickerCardId = null;
   timerPopoverOpen = false;
   transferPopoverOpen = false;
+  closeMobileMenu();
   closeClearModal();
   isReady = false;
   wasEveryoneReady = false;
@@ -1559,6 +1611,7 @@ function render() {
   updateReadyUI();
   updateMusicUI();
   renderTransferMenu();
+  updateMobileMenuUI();
 
   const allCards = Object.values(state.cards).filter((c) => !c.deleted);
 
@@ -1657,6 +1710,7 @@ function initTheme() {
 // Close reaction picker, timer popover, transfer popover & mobile popovers on outside click / Escape
 document.addEventListener('click', () => {
   closeMobilePopovers();
+  closeMobileMenu();
   if (openPickerCardId !== null) {
     openPickerCardId = null;
     render();
@@ -1674,6 +1728,7 @@ document.addEventListener('click', () => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobilePopovers();
+    closeMobileMenu();
     if (!clearModal.classList.contains('hidden')) {
       closeClearModal();
     }
@@ -1686,6 +1741,66 @@ document.addEventListener('keydown', (e) => {
       updateTimerUI();
     }
   }
+});
+
+// Mobile overflow menu controls
+btnMobileMenu.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobilePopovers();
+  if (timerPopoverOpen) {
+    timerPopoverOpen = false;
+    updateTimerUI();
+  }
+  if (transferPopoverOpen) {
+    transferPopoverOpen = false;
+    renderTransferMenu();
+  }
+  mobileMenuOpen = !mobileMenuOpen;
+  updateMobileMenuUI();
+});
+
+mobileMenuPopover.addEventListener('click', (e) => e.stopPropagation());
+
+mmTimer.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobileMenu();
+  btnTimer.click();
+});
+
+mmBlur.addEventListener('click', (e) => {
+  e.stopPropagation();
+  btnBlur.click();
+  updateMobileMenuUI();
+});
+
+mmHideNames.addEventListener('click', (e) => {
+  e.stopPropagation();
+  btnHideNames.click();
+  updateMobileMenuUI();
+});
+
+mmTransfer.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobileMenu();
+  btnTransferOwner.click();
+});
+
+mmClear.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobileMenu();
+  btnClearBoard.click();
+});
+
+mmExport.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobileMenu();
+  btnExport.click();
+});
+
+mmNew.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobileMenu();
+  btnNew.click();
 });
 
 // Touch-friendly tap toggles for footer hover popovers (desktop keeps pure hover)
