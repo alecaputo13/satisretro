@@ -293,12 +293,12 @@
             <div class="help-popover" role="tooltip">
               <div class="help-popover-title">Peer-to-peer WebRTC</div>
               <p>
-                Teammates' browsers connect directly via <strong>WebRTC</strong>. Public relays only introduce peers — cards are never stored on a server.
+                Teammates' browsers connect directly via <strong>WebRTC</strong>. Public Nostr relays only introduce peers — cards are never stored on a server.
               </p>
               <ul>
+                <li><strong>End-to-end encrypted:</strong> All traffic is encrypted in the browser with <strong>DTLS</strong>. When firewalls or 4G/5G block direct P2P, encrypted packets are relayed via <strong>Metered TURN</strong> — neither the relay nor anyone else can read what you write.</li>
                 <li><strong>Ephemeral:</strong> Local cache clears automatically after 6 hours.</li>
                 <li><strong>Stay connected:</strong> Keep at least one tab open so new joiners receive the board.</li>
-                <li><strong>Networks:</strong> Works best on desktop/Wi-Fi; strict VPNs or mobile 4G/5G NAT may block P2P.</li>
               </ul>
             </div>
           </div>
