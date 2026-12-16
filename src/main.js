@@ -64,13 +64,20 @@ const titleInput = document.getElementById('board-title');
 const authorNameEl = document.getElementById('author-name');
 const statusDot = document.getElementById('status-dot');
 const presenceWrap = document.getElementById('presence-wrap');
+const presencePill = document.getElementById('presence-pill');
 const presenceNoticesEl = document.getElementById('presence-notices');
 const presenceText = document.getElementById('presence-text');
+const presencePopover = document.getElementById('presence-popover');
 const presenceListEl = document.getElementById('presence-list');
 const transferWrap = document.getElementById('transfer-wrap');
 const btnTransferOwner = document.getElementById('btn-transfer-owner');
 const transferPopover = document.getElementById('transfer-popover');
 const transferListEl = document.getElementById('transfer-list');
+const helpSwitcher = document.querySelector('.help-switcher');
+const btnHelp = document.getElementById('btn-help');
+const helpPopover = document.querySelector('.help-popover');
+const themeSwitcher = document.querySelector('.theme-switcher');
+const themePopover = document.querySelector('.theme-popover');
 const btnBlur = document.getElementById('btn-blur');
 const btnHideNames = document.getElementById('btn-hide-names');
 const btnExport = document.getElementById('btn-export');
@@ -91,8 +98,19 @@ const musicPopover = document.getElementById('music-popover');
 const musicOwnerSection = document.getElementById('music-owner-section');
 const musicStationsEl = document.getElementById('music-stations');
 const musicVolumeSection = document.getElementById('music-volume-section');
+const btnMusicMobileMute = document.getElementById('btn-music-mobile-mute');
 const musicVolumeInput = document.getElementById('music-volume');
 const musicVolumePct = document.getElementById('music-volume-pct');
+
+const isTouchDevice = () =>
+  Boolean(window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches);
+
+function closeMobilePopovers(except = null) {
+  const wraps = [presenceWrap, musicWrap, helpSwitcher, themeSwitcher];
+  for (const w of wraps) {
+    if (w && w !== except) w.classList.remove('mobile-open');
+  }
+}
 
 // Timer & Ready refs
 const timerWrap = document.getElementById('timer-wrap');
@@ -104,7 +122,7 @@ const timerAutoRevealInput = document.getElementById('timer-auto-reveal');
 const btnTimerStart = document.getElementById('btn-timer-start');
 const btnTimerStop = document.getElementById('btn-timer-stop');
 const btnReady = document.getElementById('btn-ready');
-const readyLabel = document.getElementById('ready-label');
+const readyCountEl = document.getElementById('ready-count');
 
 // Name modal refs
 const nameModal = document.getElementById('name-modal');
@@ -372,6 +390,9 @@ function updateMusicUI() {
 
   musicOwnerSection.classList.toggle('hidden', !userIsOwner);
   musicVolumeSection.classList.toggle('hidden', !playing);
+  if (btnMusicMobileMute) {
+    btnMusicMobileMute.textContent = isMutedOrBlocked ? 'Unmute radio' : 'Mute radio';
+  }
   musicVolumeInput.value = String(Math.round(localVolume * 100));
   musicVolumePct.textContent = `${Math.round(localVolume * 100)}%`;
 
@@ -451,7 +472,7 @@ function updateReadyUI() {
   const totalOnline = remotePeers.length + 1;
   const readyCount = (isReady ? 1 : 0) + remotePeers.filter((p) => p.ready).length;
   btnReady.classList.toggle('is-ready', isReady);
-  readyLabel.textContent = `Ready (${readyCount}/${totalOnline})`;
+  readyCountEl.textContent = `(${readyCount}/${totalOnline})`;
   btnReady.title = isReady
     ? 'You are ready (click to undo)'
     : 'Mark yourself as ready — when everyone is ready, the timer ends and cards reveal';
@@ -1403,7 +1424,7 @@ function createCardElement(card, { isGrouped = false } = {}) {
 
     if (!isOwn) {
       const addWrap = document.createElement('div');
-      addWrap.className = 'reaction-add-wrap';
+      addWrap.className = `reaction-add-wrap${openPickerCardId === card.id ? ' mobile-open' : ''}`;
 
       const thumbedUp = hasReacted(card, 'up', clientId);
       const addBtn = document.createElement('button');
@@ -1418,7 +1439,13 @@ function createCardElement(card, { isGrouped = false } = {}) {
       `;
       addBtn.addEventListener('click', (e) => {
         e.stopPropagation();
-        toggleReaction(card.id, 'up');
+        if (isTouchDevice()) {
+          closeMobilePopovers();
+          openPickerCardId = openPickerCardId === card.id ? null : card.id;
+          render();
+        } else {
+          toggleReaction(card.id, 'up');
+        }
       });
       addWrap.appendChild(addBtn);
 
@@ -1434,6 +1461,7 @@ function createCardElement(card, { isGrouped = false } = {}) {
         opt.textContent = r.emoji;
         opt.addEventListener('click', (e) => {
           e.stopPropagation();
+          openPickerCardId = null;
           toggleReaction(card.id, r.key);
         });
         picker.appendChild(opt);
@@ -1626,8 +1654,9 @@ function initTheme() {
   }
 }
 
-// Close reaction picker, timer popover & transfer popover on outside click / Escape
+// Close reaction picker, timer popover, transfer popover & mobile popovers on outside click / Escape
 document.addEventListener('click', () => {
+  closeMobilePopovers();
   if (openPickerCardId !== null) {
     openPickerCardId = null;
     render();
@@ -1644,6 +1673,7 @@ document.addEventListener('click', () => {
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    closeMobilePopovers();
     if (!clearModal.classList.contains('hidden')) {
       closeClearModal();
     }
@@ -1658,6 +1688,26 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// Touch-friendly tap toggles for footer hover popovers (desktop keeps pure hover)
+presencePill.addEventListener('click', (e) => {
+  if (!isTouchDevice()) return;
+  e.stopPropagation();
+  const next = !presenceWrap.classList.contains('mobile-open');
+  closeMobilePopovers(presenceWrap);
+  presenceWrap.classList.toggle('mobile-open', next);
+});
+presencePopover.addEventListener('click', (e) => e.stopPropagation());
+
+btnHelp.addEventListener('click', (e) => {
+  if (!isTouchDevice()) return;
+  e.stopPropagation();
+  const next = !helpSwitcher.classList.contains('mobile-open');
+  closeMobilePopovers(helpSwitcher);
+  helpSwitcher.classList.toggle('mobile-open', next);
+});
+helpPopover.addEventListener('click', (e) => e.stopPropagation());
+themePopover.addEventListener('click', (e) => e.stopPropagation());
+
 btnTransferOwner.addEventListener('click', (e) => {
   e.stopPropagation();
   if (!isOwner(state, clientId)) return;
@@ -1671,9 +1721,7 @@ btnTransferOwner.addEventListener('click', (e) => {
 
 transferPopover.addEventListener('click', (e) => e.stopPropagation());
 
-// Music controls: click toggles mute/unmute with smooth fade; hover shows genre & volume popover
-btnMusic.addEventListener('click', (e) => {
-  e.stopPropagation();
+function toggleMusicMute() {
   if (!state?.music?.stationId) return;
   if (autoplayBlocked) {
     autoplayBlocked = false;
@@ -1696,6 +1744,23 @@ btnMusic.addEventListener('click', (e) => {
     }
   }
   updateMusicUI();
+}
+
+// Music controls: desktop click toggles mute/unmute & hover opens popover; touch tap opens popover
+btnMusic.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (isTouchDevice()) {
+    const next = !musicWrap.classList.contains('mobile-open');
+    closeMobilePopovers(musicWrap);
+    musicWrap.classList.toggle('mobile-open', next);
+    return;
+  }
+  toggleMusicMute();
+});
+
+btnMusicMobileMute.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleMusicMute();
 });
 
 musicPopover.addEventListener('click', (e) => e.stopPropagation());
@@ -1963,10 +2028,18 @@ btnShare.addEventListener('click', async () => {
 themeOptButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
     applyTheme(btn.dataset.themeChoice);
+    themeSwitcher.classList.remove('mobile-open');
   });
 });
 
-btnThemeCurrent.addEventListener('click', () => {
+btnThemeCurrent.addEventListener('click', (e) => {
+  if (isTouchDevice()) {
+    e.stopPropagation();
+    const next = !themeSwitcher.classList.contains('mobile-open');
+    closeMobilePopovers(themeSwitcher);
+    themeSwitcher.classList.toggle('mobile-open', next);
+    return;
+  }
   const order = ['auto', 'light', 'dark'];
   const next = order[(order.indexOf(themePreference) + 1) % order.length];
   applyTheme(next);
