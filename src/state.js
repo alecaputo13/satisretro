@@ -390,7 +390,8 @@ export function saveBoardState(roomId, state) {
 }
 
 export function exportBoardToMarkdown(state) {
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const hideNames = Boolean(state.hideNames?.value);
   const lines = [`# ${state.title.value || 'Team Retro'} (${dateStr})`, ''];
 
