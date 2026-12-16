@@ -31,7 +31,7 @@ export const REACTIONS = [
 export function isHolidaySeason(date = new Date()) {
   const m = date.getMonth() + 1; // 1-12
   const d = date.getDate();
-  return (m === 11 && d >= 15) || m === 12 || (m === 1 && d <= 10);
+  return (m === 12 && d >= 8) || (m === 1 && d <= 7);
 }
 
 export const RADIO_STATIONS = [
