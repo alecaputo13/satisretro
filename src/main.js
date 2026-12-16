@@ -490,29 +490,36 @@ function checkAllReady() {
   wasEveryoneReady = true;
 
   const timerActive = isTimerRunning();
+  const cardsHidden = Boolean(state.blurMode?.value);
 
-  if (isOwner(state, clientId) && timerActive) {
-    // Everyone online is ready before the timer expired: end timer at 0 and reveal all cards
+  if (isOwner(state, clientId) && (timerActive || (justBecameAllReady && cardsHidden))) {
+    // Everyone online is ready: end running timer (if any) and reveal all cards
     const now = Date.now();
     commitLocalChange((s) => {
-      s.timer = {
-        ...(s.timer || { durationSec: 300, autoReveal: true }),
-        endAt: 0,
-        updatedAt: now,
-        by: clientId,
-      };
-      s.blurMode = {
-        value: false,
-        updatedAt: now,
-        by: clientId,
-      };
+      if (timerActive) {
+        s.timer = {
+          ...(s.timer || { durationSec: 300, autoReveal: true }),
+          endAt: 0,
+          updatedAt: now,
+          by: clientId,
+        };
+      }
+      if (s.blurMode?.value) {
+        s.blurMode = {
+          value: false,
+          updatedAt: now,
+          by: clientId,
+        };
+      }
     });
-    lastTimerUpdatedAt = now;
-    updateTimerUI();
-    scheduleTimerAutoClear(now);
+    if (timerActive) {
+      lastTimerUpdatedAt = now;
+      updateTimerUI();
+      scheduleTimerAutoClear(now);
+    }
     showToast('Everyone is ready! All cards revealed');
   } else if (justBecameAllReady) {
-    showToast(timerActive ? 'Everyone is ready! All cards revealed' : 'Everyone is ready!');
+    showToast(timerActive || cardsHidden ? 'Everyone is ready! All cards revealed' : 'Everyone is ready!');
   }
 }
 
@@ -885,7 +892,8 @@ function handleRemoteState(remoteState) {
         }
       }
       const timerJustEnded = nextTimerUpdated !== prevTimerUpdated && nextTimerEndAt === 0;
-      if (nextBlur !== prevBlur && !timerJustEnded) {
+      const revealedByReady = wasEveryoneReady && prevBlur && !nextBlur;
+      if (nextBlur !== prevBlur && !timerJustEnded && !revealedByReady) {
         showToast(nextBlur ? 'Cards are now hidden' : 'All cards revealed');
       }
       if (nextHideNames !== prevHideNames) {
