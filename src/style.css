@@ -171,10 +171,10 @@ body {
 
 .landing-inner {
   width: 100%;
-  max-width: 840px;
+  max-width: 468px;
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 28px;
 }
 
 .landing-hero {
@@ -261,12 +261,6 @@ body {
   line-height: 1.55;
 }
 
-.landing-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
 .landing-card {
   background: var(--md-surface-container-low);
   border: 1px solid var(--md-outline-variant);
@@ -274,43 +268,83 @@ body {
   padding: 28px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  transition: transform 0.2s var(--ease-expressive), box-shadow 0.2s var(--ease-expressive);
+  gap: 20px;
+  box-shadow: var(--elev-1);
 }
 
-.landing-card:hover {
-  box-shadow: var(--elev-2);
+.landing-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-section-header {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .landing-card h2 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 800;
   letter-spacing: -0.02em;
+  color: var(--md-on-surface);
+}
+
+.landing-card h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--md-on-surface-variant);
 }
 
 .landing-card-desc {
   margin: 0;
-  font-size: 13.5px;
-  line-height: 1.5;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--md-on-surface-variant);
 }
 
-.landing-card-desc code {
-  font-size: 12.5px;
-  padding: 2px 7px;
-  border-radius: 8px;
-  background: var(--md-primary-container);
-  color: var(--md-on-primary-container);
-  font-weight: 600;
+.landing-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--md-outline);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
-.landing-form {
+.landing-divider::before,
+.landing-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--md-outline-variant);
+}
+
+.landing-join-row {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: auto;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.landing-join-row .modal-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+}
+
+.landing-join-btn {
+  height: 44px;
+  padding: 0 20px;
+  flex-shrink: 0;
 }
 
 .field {

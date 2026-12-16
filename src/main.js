@@ -52,12 +52,11 @@ const landingScreen = document.getElementById('landing-screen');
 const boardView = document.getElementById('board-view');
 
 // Landing form refs
+const landingUserNameInput = document.getElementById('landing-user-name');
 const createBoardForm = document.getElementById('create-board-form');
 const createBoardTitleInput = document.getElementById('create-board-title');
-const createUserNameInput = document.getElementById('create-user-name');
 const joinBoardForm = document.getElementById('join-board-form');
 const joinBoardCodeInput = document.getElementById('join-board-code');
-const joinUserNameInput = document.getElementById('join-user-name');
 
 // Board DOM refs
 const boardEl = document.getElementById('board');
@@ -682,11 +681,10 @@ async function showLandingScreen() {
   landingScreen.classList.remove('hidden');
   document.title = 'SatisRetro — Ephemeral P2P Team Retro';
 
+  landingUserNameInput.value = '';
   createBoardTitleInput.value = '';
-  createUserNameInput.value = '';
   joinBoardCodeInput.value = '';
-  joinUserNameInput.value = '';
-  requestAnimationFrame(() => createBoardTitleInput.focus());
+  requestAnimationFrame(() => landingUserNameInput.focus());
 }
 
 function transferOwnership(targetClientId, targetName) {
@@ -1806,9 +1804,10 @@ btnReady.addEventListener('click', () => {
 createBoardForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const boardTitle = createBoardTitleInput.value.trim() || 'Team Retro';
-  const userName = createUserNameInput.value.trim();
+  const userName = landingUserNameInput.value.trim();
   if (!userName) {
-    createUserNameInput.focus();
+    showToast('Please enter your name');
+    landingUserNameInput.focus();
     return;
   }
 
@@ -1821,7 +1820,7 @@ createBoardForm.addEventListener('submit', (e) => {
 joinBoardForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const code = parseBoardCode(joinBoardCodeInput.value);
-  const userName = joinUserNameInput.value.trim();
+  const userName = landingUserNameInput.value.trim();
   if (!code) {
     showToast('Please enter a valid board code (at least 4 characters)');
     joinBoardCodeInput.focus();
@@ -1832,7 +1831,8 @@ joinBoardForm.addEventListener('submit', (e) => {
   const existingName = getSavedBoardName(code);
   if (!existingName) {
     if (!userName) {
-      joinUserNameInput.focus();
+      showToast('Please enter your name');
+      landingUserNameInput.focus();
       return;
     }
     saveBoardName(code, userName);

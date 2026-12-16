@@ -40,73 +40,62 @@
             </p>
           </div>
 
-          <div class="landing-grid">
-            <div class="landing-card">
-              <h2>Create a new board</h2>
-              <p class="landing-card-desc">
-                Start a fresh retro board and share the link or code with your team.
-              </p>
-              <form id="create-board-form" class="landing-form">
-                <label class="field">
-                  <span class="field-label">Board name</span>
-                  <input
-                    id="create-board-title"
-                    class="modal-input"
-                    type="text"
-                    maxlength="60"
-                    placeholder="Team Retro"
-                  />
-                </label>
-                <label class="field">
-                  <span class="field-label">Your name</span>
-                  <input
-                    id="create-user-name"
-                    class="modal-input"
-                    type="text"
-                    maxlength="32"
-                    placeholder="e.g. Alex"
-                    required
-                  />
-                </label>
-                <button class="btn btn-primary modal-submit" type="submit">
-                  Create board
-                </button>
-              </form>
+          <div class="landing-card landing-main-card">
+            <label class="field">
+              <span class="field-label">Your name</span>
+              <input
+                id="landing-user-name"
+                class="modal-input"
+                type="text"
+                maxlength="32"
+                placeholder="e.g. Alex"
+                autocomplete="name"
+                required
+              />
+            </label>
+
+            <form id="create-board-form" class="landing-section landing-primary-section">
+              <div class="landing-section-header">
+                <h2>Create a new board</h2>
+                <p class="landing-card-desc">Start a fresh retro and share the link with your team.</p>
+              </div>
+              <label class="field">
+                <span class="field-label">Board name</span>
+                <input
+                  id="create-board-title"
+                  class="modal-input"
+                  type="text"
+                  maxlength="60"
+                  placeholder="Team Retro"
+                />
+              </label>
+              <button class="btn btn-primary modal-submit" type="submit">
+                Create board
+              </button>
+            </form>
+
+            <div class="landing-divider" role="separator" aria-label="or">
+              <span>or</span>
             </div>
 
-            <div class="landing-card">
-              <h2>Join an existing board</h2>
-              <p class="landing-card-desc">
-                Enter the board code (the part after <code>#</code> in the link) or paste the full link.
-              </p>
-              <form id="join-board-form" class="landing-form">
-                <label class="field">
-                  <span class="field-label">Board code</span>
-                  <input
-                    id="join-board-code"
-                    class="modal-input"
-                    type="text"
-                    maxlength="200"
-                    placeholder="e.g. swift-otter-a1b2"
-                    required
-                  />
-                </label>
-                <label class="field">
-                  <span class="field-label">Your name</span>
-                  <input
-                    id="join-user-name"
-                    class="modal-input"
-                    type="text"
-                    maxlength="32"
-                    placeholder="e.g. Sam"
-                    required
-                  />
-                </label>
-                <button class="btn btn-ghost modal-submit" type="submit">
-                  Join board
+            <form id="join-board-form" class="landing-section landing-secondary-section">
+              <div class="landing-section-header">
+                <h3>Join an existing board</h3>
+              </div>
+              <div class="landing-join-row">
+                <input
+                  id="join-board-code"
+                  class="modal-input"
+                  type="text"
+                  maxlength="200"
+                  placeholder="Board code or link"
+                  aria-label="Board code or link"
+                />
+                <button class="btn btn-tonal landing-join-btn" type="submit">
+                  Join
                 </button>
-              </form>
-            </div>
+              </div>
+            </form>
           </div>
         </div>
       </section>
