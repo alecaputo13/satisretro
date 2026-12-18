@@ -35,6 +35,8 @@ let wasEveryoneReady = false;
 let timerPopoverOpen = false;
 let transferPopoverOpen = false;
 let mobileMenuOpen = false;
+let ownerCheckReady = false;
+let ownerCheckTimerId = null;
 let lastTimerUpdatedAt = 0;
 let timerIntervalId = null;
 let timerClearTimeoutId = null;
@@ -70,6 +72,7 @@ const presenceNoticesEl = document.getElementById('presence-notices');
 const presenceText = document.getElementById('presence-text');
 const presencePopover = document.getElementById('presence-popover');
 const presenceListEl = document.getElementById('presence-list');
+const btnClaimOwner = document.getElementById('btn-claim-owner');
 const transferWrap = document.getElementById('transfer-wrap');
 const btnTransferOwner = document.getElementById('btn-transfer-owner');
 const transferPopover = document.getElementById('transfer-popover');
@@ -78,6 +81,7 @@ const btnMobileMenu = document.getElementById('btn-mobile-menu');
 const mobileMenuPopover = document.getElementById('mobile-menu-popover');
 const mobileMenuUsername = document.getElementById('mobile-menu-username');
 const mobileMenuOwnerTag = document.getElementById('mobile-menu-owner-tag');
+const mmClaimOwner = document.getElementById('mm-claim-owner');
 const mmTimer = document.getElementById('mm-timer');
 const mmBlur = document.getElementById('mm-blur');
 const mmHideNames = document.getElementById('mm-hide-names');
@@ -125,6 +129,55 @@ function closeMobileMenu() {
   btnMobileMenu.setAttribute('aria-expanded', 'false');
 }
 
+function isOwnerOnline() {
+  if (!state) return true;
+  const ownerId = state.owner?.id || null;
+  if (!ownerId) return false;
+  if (ownerId === clientId) return true;
+  if (remotePeers.some((p) => p.clientId === ownerId)) return true;
+  // Wait while any peer is still mid-handshake and hasn't sent their clientId yet
+  if (remotePeers.some((p) => !p.clientId)) return true;
+  return false;
+}
+
+function canClaimOwnership() {
+  return Boolean(state) && !isOwner(state, clientId) && ownerCheckReady && !isOwnerOnline();
+}
+
+function updateClaimOwnerUI() {
+  const showClaim = canClaimOwnership();
+  btnClaimOwner.classList.toggle('hidden', !showClaim);
+  mmClaimOwner.classList.toggle('hidden', !showClaim);
+}
+
+function scheduleOwnerCheckReady(delayMs = 2000) {
+  clearTimeout(ownerCheckTimerId);
+  if (ownerCheckReady) return;
+  ownerCheckTimerId = setTimeout(() => {
+    ownerCheckTimerId = null;
+    ownerCheckReady = true;
+    updateClaimOwnerUI();
+  }, delayMs);
+}
+
+function claimOwnership() {
+  if (!canClaimOwnership()) return;
+  const now = Date.now();
+  const nextGen = (state.owner?.generation || 0) + 1;
+
+  commitLocalChange((s) => {
+    s.owner = {
+      id: clientId,
+      createdAt: s.owner?.createdAt || now,
+      generation: nextGen,
+      updatedAt: now,
+      claimedBy: clientId,
+    };
+  });
+  updatePresenceUI();
+  showToast('You are now the board owner');
+}
+
 function updateMobileMenuUI() {
   if (!state) return;
   const userIsOwner = isOwner(state, clientId);
@@ -135,6 +188,7 @@ function updateMobileMenuUI() {
   mobileMenuUsername.textContent = getCurrentUserName() || '—';
   mobileMenuOwnerTag.classList.toggle('hidden', !userIsOwner);
 
+  updateClaimOwnerUI();
   mmTimer.classList.toggle('hidden', !userIsOwner);
   mmTransfer.classList.toggle('hidden', !userIsOwner);
   mmClear.classList.toggle('hidden', !userIsOwner);
@@ -736,6 +790,8 @@ async function showLandingScreen() {
   wasEveryoneReady = false;
   timerPopoverOpen = false;
   transferPopoverOpen = false;
+  ownerCheckReady = false;
+  clearTimeout(ownerCheckTimerId);
   closeMobileMenu();
   lastTimerUpdatedAt = 0;
   stopAudioPlayback();
@@ -746,6 +802,8 @@ async function showLandingScreen() {
 
   boardView.classList.add('hidden');
   presenceWrap.classList.add('hidden');
+  btnClaimOwner.classList.add('hidden');
+  mmClaimOwner.classList.add('hidden');
   transferWrap.classList.add('hidden');
   transferPopover.classList.add('hidden');
   btnTransferOwner.classList.remove('active');
@@ -895,6 +953,7 @@ function updatePresenceUI() {
   }
   renderPresenceList();
   updateReadyUI();
+  updateClaimOwnerUI();
 }
 
 function commitLocalChange(mutator) {
@@ -1002,6 +1061,8 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   openPickerCardId = null;
   timerPopoverOpen = false;
   transferPopoverOpen = false;
+  ownerCheckReady = false;
+  clearTimeout(ownerCheckTimerId);
   closeMobileMenu();
   closeClearModal();
   isReady = false;
@@ -1045,6 +1106,9 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
     },
     onStatusChange: (status) => {
       connectionStatus = status;
+      if (status === 'ready' || status === 'offline') {
+        scheduleOwnerCheckReady(2000);
+      }
       updatePresenceUI();
     },
   });
@@ -1760,6 +1824,16 @@ btnMobileMenu.addEventListener('click', (e) => {
 });
 
 mobileMenuPopover.addEventListener('click', (e) => e.stopPropagation());
+
+mmClaimOwner.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeMobileMenu();
+  claimOwnership();
+});
+
+btnClaimOwner.addEventListener('click', () => {
+  claimOwnership();
+});
 
 mmTimer.addEventListener('click', (e) => {
   e.stopPropagation();

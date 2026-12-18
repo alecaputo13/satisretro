@@ -2439,6 +2439,7 @@ body {
   /* Move secondary/owner buttons into the clean overflow menu on mobile */
   #btn-blur,
   #btn-hide-names,
+  #btn-claim-owner,
   #btn-transfer-owner,
   #btn-clear-board,
   #btn-export,
