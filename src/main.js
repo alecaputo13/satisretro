@@ -501,7 +501,7 @@ function updateMusicUI() {
   musicVolumePct.textContent = `${Math.round(localVolume * 100)}%`;
 
   if (userIsOwner) {
-    musicStationsEl.innerHTML = '';
+    musicStationsEl.replaceChildren();
     for (const s of getAvailableStations()) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -722,12 +722,16 @@ function openNameModal(isCreator = false) {
     ? 'Enter your name for this board. You will be the board owner.'
     : 'Enter your name for this board so teammates can see who is online.';
   nameModalInput.value = '';
-  nameModal.classList.remove('hidden');
+  if (!nameModal.open) {
+    nameModal.showModal();
+  }
   requestAnimationFrame(() => nameModalInput.focus());
 }
 
 function closeNameModal() {
-  nameModal.classList.add('hidden');
+  if (nameModal.open) {
+    nameModal.close();
+  }
 }
 
 function openClearModal() {
@@ -735,12 +739,16 @@ function openClearModal() {
   const activeCount = Object.values(state.cards).filter((c) => !c.deleted).length;
   if (activeCount === 0) return;
   clearModalDesc.textContent = `This will permanently remove all ${activeCount} ${activeCount === 1 ? 'card' : 'cards'} from the board for everyone. This cannot be undone.`;
-  clearModal.classList.remove('hidden');
-  requestAnimationFrame(() => btnClearCancel.focus());
+  clearModal.returnValue = '';
+  if (!clearModal.open) {
+    clearModal.showModal();
+  }
 }
 
 function closeClearModal() {
-  clearModal.classList.add('hidden');
+  if (clearModal.open) {
+    clearModal.close();
+  }
 }
 
 function clearBoard() {
@@ -785,7 +793,7 @@ async function showLandingScreen() {
   state = null;
   remotePeers = [];
   knownPeers.clear();
-  presenceNoticesEl.innerHTML = '';
+  presenceNoticesEl.replaceChildren();
   isReady = false;
   wasEveryoneReady = false;
   timerPopoverOpen = false;
@@ -850,7 +858,7 @@ function renderTransferMenu() {
 
   if (!transferPopoverOpen || !userIsOwner) return;
 
-  transferListEl.innerHTML = '';
+  transferListEl.replaceChildren();
   const candidates = remotePeers.filter((p) => p.clientId && p.clientId !== clientId);
 
   if (candidates.length === 0) {
@@ -910,7 +918,7 @@ function renderPresenceList() {
     })),
   ];
 
-  presenceListEl.innerHTML = '';
+  presenceListEl.replaceChildren();
   for (const user of users) {
     const li = document.createElement('li');
     li.className = 'presence-item';
@@ -1071,7 +1079,7 @@ async function joinBoard(nextRoomId, { isCreator = false, initialTitle = 'Team R
   stopAudioPlayback({ immediate: true });
   remotePeers = [];
   knownPeers.clear();
-  presenceNoticesEl.innerHTML = '';
+  presenceNoticesEl.replaceChildren();
   connectionStatus = 'connecting';
   state = loadBoardState(roomId, isCreator ? clientId : null, initialTitle);
   lastTimerUpdatedAt = state.timer?.updatedAt || 0;
@@ -1257,7 +1265,7 @@ function toggleReaction(cardId, reactionKey) {
 }
 
 function buildColumnsSkeleton() {
-  boardEl.innerHTML = '';
+  boardEl.replaceChildren();
 
   for (const col of COLUMNS) {
     const section = document.createElement('section');
@@ -1301,6 +1309,7 @@ function buildColumnsSkeleton() {
     textarea.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
+        if (e.isComposing || e.keyCode === 229) return;
         addCard(col.id, textarea.value);
         textarea.value = '';
       }
@@ -1417,6 +1426,7 @@ function createCardElement(card, { isGrouped = false } = {}) {
     textarea.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
+        if (e.isComposing || e.keyCode === 229) return;
         editingCardId = null;
         updateCardText(card.id, textarea.value);
       } else if (e.key === 'Escape') {
@@ -1697,7 +1707,7 @@ function render() {
     if (countEl) countEl.textContent = String(colCards.length);
     if (!listEl) continue;
 
-    listEl.innerHTML = '';
+    listEl.replaceChildren();
     if (colCards.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
@@ -1736,6 +1746,7 @@ const THEME_ICONS = {
 };
 
 let themePreference = 'auto';
+const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
 const colorSchemeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
 function resolveTheme(pref) {
@@ -1743,10 +1754,24 @@ function resolveTheme(pref) {
   return colorSchemeMedia?.matches ? 'dark' : 'light';
 }
 
-function applyTheme(pref) {
+function applyTheme(pref, { persist = true } = {}) {
   themePreference = pref === 'light' || pref === 'dark' ? pref : 'auto';
+  const metaValue = themePreference === 'auto' ? 'light dark' : themePreference;
+  if (colorSchemeMeta) {
+    colorSchemeMeta.content = metaValue;
+  }
   document.documentElement.dataset.theme = resolveTheme(themePreference);
-  localStorage.setItem('satisretro:theme', themePreference);
+  if (persist) {
+    try {
+      if (themePreference === 'auto') {
+        localStorage.removeItem('satisretro:theme');
+      } else {
+        localStorage.setItem('satisretro:theme', themePreference);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   const label = themePreference === 'auto' ? 'Auto' : themePreference === 'dark' ? 'Dark' : 'Light';
   themeCurrentIcon.innerHTML = THEME_ICONS[themePreference];
@@ -1759,8 +1784,13 @@ function applyTheme(pref) {
 }
 
 function initTheme() {
-  const saved = localStorage.getItem('satisretro:theme');
-  applyTheme(saved === 'light' || saved === 'dark' || saved === 'auto' ? saved : 'auto');
+  let saved = null;
+  try {
+    saved = localStorage.getItem('satisretro:theme');
+  } catch {
+    // ignore
+  }
+  applyTheme(saved === 'light' || saved === 'dark' ? saved : 'auto', { persist: false });
 
   if (colorSchemeMedia?.addEventListener) {
     colorSchemeMedia.addEventListener('change', () => {
@@ -1769,6 +1799,12 @@ function initTheme() {
       }
     });
   }
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'satisretro:theme') {
+      applyTheme(e.newValue === 'light' || e.newValue === 'dark' ? e.newValue : 'auto', { persist: false });
+    }
+  });
 }
 
 // Close reaction picker, timer popover, transfer popover & mobile popovers on outside click / Escape
@@ -1793,9 +1829,6 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     closeMobilePopovers();
     closeMobileMenu();
-    if (!clearModal.classList.contains('hidden')) {
-      closeClearModal();
-    }
     if (transferPopoverOpen) {
       transferPopoverOpen = false;
       renderPresenceList();
@@ -2185,19 +2218,36 @@ btnClearBoard.addEventListener('click', () => {
   openClearModal();
 });
 
-btnClearCancel.addEventListener('click', () => {
-  closeClearModal();
-});
-
-btnClearConfirm.addEventListener('click', () => {
-  clearBoard();
-});
-
-clearModal.addEventListener('click', (e) => {
-  if (e.target === clearModal) {
-    closeClearModal();
+// Native <dialog> close handling for Clear board confirmation
+clearModal.addEventListener('close', () => {
+  const choice = clearModal.returnValue;
+  clearModal.returnValue = '';
+  if (choice === 'confirm') {
+    clearBoard();
   }
 });
+
+// Require a name before dismissing #name-modal (even where closedby="none" is unsupported)
+nameModal.addEventListener('cancel', (e) => {
+  e.preventDefault();
+});
+
+// Light-dismiss fallback for browsers without native <dialog closedby="any"> (e.g. Safari)
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const isOutsideDialog = (e, dialog) => {
+    const r = dialog.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOutside = false;
+  clearModal.addEventListener('pointerdown', (e) => {
+    pressedOutside = isOutsideDialog(e, clearModal);
+  });
+  clearModal.addEventListener('pointerup', (e) => {
+    if (pressedOutside && isOutsideDialog(e, clearModal)) {
+      clearModal.close();
+    }
+  });
+}
 
 btnNew.addEventListener('click', () => {
   const homeUrl = `${window.location.origin}${window.location.pathname}`;

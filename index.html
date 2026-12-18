@@ -4,6 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        var t = localStorage.getItem('satisretro:theme');
+        var cs = t === 'light' || t === 'dark' ? t : 'light dark';
+        document.querySelector('meta[name="color-scheme"]').content = cs;
+        var dark = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      } catch (e) {}
+    </script>
     <title>SatisRetro — Ephemeral P2P Team Retro</title>
     <meta
       name="description"
@@ -424,50 +434,47 @@
       </footer>
     </div>
 
-    <div id="name-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="name-modal-title">
-      <div class="modal-card">
-        <div class="modal-header">
-          <span class="brand-logo" aria-hidden="true">
-            <span class="bar bar-1"></span>
-            <span class="bar bar-2"></span>
-            <span class="bar bar-3"></span>
-          </span>
-          <h2 id="name-modal-title">Welcome to SatisRetro</h2>
-        </div>
-        <p id="name-modal-desc" class="modal-desc">
-          Enter your name to join this board so teammates know who's online.
-        </p>
-        <form id="name-modal-form" class="modal-form">
-          <input
-            id="name-modal-input"
-            class="modal-input"
-            type="text"
-            maxlength="32"
-            placeholder="e.g. Alex"
-            autocomplete="name"
-            required
-          />
-          <button id="name-modal-submit" class="btn btn-primary modal-submit" type="submit">
-            Continue to board
-          </button>
-        </form>
+    <dialog id="name-modal" class="m3-dialog" closedby="none" aria-labelledby="name-modal-title">
+      <div class="modal-header">
+        <span class="brand-logo" aria-hidden="true">
+          <span class="bar bar-1"></span>
+          <span class="bar bar-2"></span>
+          <span class="bar bar-3"></span>
+        </span>
+        <h1 id="name-modal-title">Welcome to SatisRetro</h1>
       </div>
-    </div>
+      <p id="name-modal-desc" class="modal-desc">
+        Enter your name to join this board so teammates know who's online.
+      </p>
+      <form id="name-modal-form" class="modal-form">
+        <input
+          id="name-modal-input"
+          class="modal-input"
+          type="text"
+          maxlength="32"
+          placeholder="e.g. Alex"
+          autocomplete="name"
+          autofocus
+          required
+        />
+        <button id="name-modal-submit" class="btn btn-primary modal-submit" type="submit">
+          Continue to board
+        </button>
+      </form>
+    </dialog>
 
-    <div id="clear-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h2 id="clear-modal-title">Clear board?</h2>
-        </div>
-        <p id="clear-modal-desc" class="modal-desc">
-          This will remove all cards from the board for everyone. This cannot be undone.
-        </p>
-        <div class="modal-actions">
-          <button id="btn-clear-cancel" class="btn btn-ghost" type="button">Cancel</button>
-          <button id="btn-clear-confirm" class="btn btn-danger" type="button">Clear all cards</button>
-        </div>
+    <dialog id="clear-modal" class="m3-dialog" closedby="any" aria-labelledby="clear-modal-title">
+      <div class="modal-header">
+        <h1 id="clear-modal-title">Clear board?</h1>
       </div>
-    </div>
+      <p id="clear-modal-desc" class="modal-desc">
+        This will remove all cards from the board for everyone. This cannot be undone.
+      </p>
+      <form method="dialog" class="modal-actions">
+        <button id="btn-clear-cancel" class="btn btn-ghost" value="cancel" autofocus>Cancel</button>
+        <button id="btn-clear-confirm" class="btn btn-danger" value="confirm">Clear all cards</button>
+      </form>
+    </dialog>
 
     <div id="toast-stack" class="toast-stack" role="status" aria-live="polite"></div>
 
