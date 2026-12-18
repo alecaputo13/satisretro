@@ -221,9 +221,11 @@ const timerWrap = document.getElementById('timer-wrap');
 const btnTimer = document.getElementById('btn-timer');
 const timerLabel = document.getElementById('timer-label');
 const timerPopover = document.getElementById('timer-popover');
+const timerSetupControls = document.getElementById('timer-setup-controls');
+const timerRunningControls = document.getElementById('timer-running-controls');
 const timerMinutesInput = document.getElementById('timer-minutes');
-const timerAutoRevealInput = document.getElementById('timer-auto-reveal');
 const btnTimerStart = document.getElementById('btn-timer-start');
+const btnTimerAdd1m = document.getElementById('btn-timer-add-1m');
 const btnTimerStop = document.getElementById('btn-timer-stop');
 const btnReady = document.getElementById('btn-ready');
 const readyCountEl = document.getElementById('ready-count');
@@ -665,9 +667,7 @@ function updateTimerUI() {
     const remaining = timer.endAt - now;
     timerLabel.textContent = formatTime(remaining);
     btnTimer.classList.add(remaining <= 30000 ? 'warning' : 'running');
-    btnTimer.title = timer.autoReveal
-      ? 'Timer running — cards will auto-reveal when time is up'
-      : 'Timer running';
+    btnTimer.title = userIsOwner ? 'Timer running — click to add +1m or end timer' : 'Timer running';
   } else if (finished) {
     timerLabel.textContent = '00:00';
     btnTimer.classList.add('finished');
@@ -677,8 +677,8 @@ function updateTimerUI() {
     btnTimer.title = 'Set a retro timer for the board';
   }
 
-  btnTimerStop.classList.toggle('hidden', !running && !finished);
-  btnTimerStop.textContent = running ? 'Stop' : 'Clear';
+  timerSetupControls.classList.toggle('hidden', running);
+  timerRunningControls.classList.toggle('hidden', !running);
   timerPopover.classList.toggle('hidden', !userIsOwner || !timerPopoverOpen);
 }
 
@@ -692,7 +692,6 @@ function handleTimerTick() {
 
   // Timer just hit 0
   if (isOwner(state, clientId) && state.timer.endAt > 0) {
-    const autoReveal = Boolean(state.timer.autoReveal);
     commitLocalChange((s) => {
       s.timer = {
         ...s.timer,
@@ -700,18 +699,11 @@ function handleTimerTick() {
         updatedAt: now,
         by: clientId,
       };
-      if (autoReveal) {
-        s.blurMode = {
-          value: false,
-          updatedAt: now,
-          by: clientId,
-        };
-      }
     });
     lastTimerUpdatedAt = now;
     updateTimerUI();
     scheduleTimerAutoClear(now);
-    showToast(autoReveal ? "Time's up! All cards revealed" : "Time's up!");
+    showToast("Time's up!");
   } else {
     updateTimerUI();
   }
@@ -1000,8 +992,12 @@ function handleRemoteState(remoteState) {
 
     if (nextTimerUpdated !== prevTimerUpdated && nextTimerUpdated !== lastTimerUpdatedAt) {
       lastTimerUpdatedAt = nextTimerUpdated;
-      const isNewTimerStart = Boolean(nextTimerEndAt && nextTimerEndAt > Date.now());
-      // Only reset local ready state when a new timer starts
+      const wasRunning = Boolean(prevTimerEndAt && prevTimerEndAt > Date.now());
+      const isRunningNow = Boolean(nextTimerEndAt && nextTimerEndAt > Date.now());
+      const isExtended = wasRunning && isRunningNow && nextTimerEndAt > prevTimerEndAt;
+      const isNewTimerStart = !wasRunning && isRunningNow;
+
+      // Only reset local ready state when a brand-new timer starts
       if (isNewTimerStart) {
         if (isReady) {
           setLocalReady(false);
@@ -1009,13 +1005,14 @@ function handleRemoteState(remoteState) {
         wasEveryoneReady = false;
       }
       if (nextTimerEndAt === 0 && !wasEveryoneReady) {
-        const revealed = prevBlur && !nextBlur;
-        showToast(revealed ? "Time's up! All cards revealed" : "Time's up!");
+        showToast("Time's up!");
+      } else if (hadOwnerBefore && isExtended) {
+        showToast('+1m added to timer');
       } else if (hadOwnerBefore && isNewTimerStart) {
         const mins = Math.max(1, Math.round((state.timer.durationSec || 300) / 60));
         showToast(`Timer started (${mins}m)`);
-      } else if (hadOwnerBefore && nextTimerEndAt === null && prevTimerEndAt && prevTimerEndAt > Date.now()) {
-        showToast('Timer stopped');
+      } else if (hadOwnerBefore && nextTimerEndAt === null && wasRunning) {
+        showToast('Timer ended');
       }
     }
 
@@ -2016,7 +2013,6 @@ btnTimer.addEventListener('click', (e) => {
   }
   if (timerPopoverOpen && state?.timer) {
     timerMinutesInput.value = String(Math.max(1, Math.round((state.timer.durationSec || 300) / 60)));
-    timerAutoRevealInput.checked = Boolean(state.timer.autoReveal);
   }
   updateTimerUI();
 });
@@ -2034,7 +2030,6 @@ btnTimerStart.addEventListener('click', () => {
   clearTimeout(timerClearTimeoutId);
   const mins = Math.min(60, Math.max(1, parseInt(timerMinutesInput.value, 10) || 5));
   const durationSec = mins * 60;
-  const autoReveal = Boolean(timerAutoRevealInput.checked);
   const now = Date.now();
 
   timerPopoverOpen = false;
@@ -2045,20 +2040,31 @@ btnTimerStart.addEventListener('click', () => {
     s.timer = {
       endAt: now + durationSec * 1000,
       durationSec,
-      autoReveal,
+      autoReveal: false,
       updatedAt: now,
       by: clientId,
     };
-    if (autoReveal && !s.blurMode?.value) {
-      s.blurMode = {
-        value: true,
-        updatedAt: now,
-        by: clientId,
-      };
-    }
   });
   updateTimerUI();
-  showToast(`Timer started for ${mins}m${autoReveal ? ' (auto-reveal on)' : ''}`);
+  showToast(`Timer started for ${mins}m`);
+});
+
+btnTimerAdd1m.addEventListener('click', () => {
+  if (!isOwner(state, clientId) || !isTimerRunning()) return;
+  const now = Date.now();
+  lastTimerUpdatedAt = now;
+
+  commitLocalChange((s) => {
+    s.timer = {
+      ...(s.timer || { durationSec: 300, autoReveal: false }),
+      endAt: s.timer.endAt + 60 * 1000,
+      durationSec: (s.timer.durationSec || 300) + 60,
+      updatedAt: now,
+      by: clientId,
+    };
+  });
+  updateTimerUI();
+  showToast('+1m added to timer');
 });
 
 btnTimerStop.addEventListener('click', () => {
@@ -2067,18 +2073,17 @@ btnTimerStop.addEventListener('click', () => {
   const now = Date.now();
   timerPopoverOpen = false;
   lastTimerUpdatedAt = now;
-  setLocalReady(false);
 
   commitLocalChange((s) => {
     s.timer = {
-      ...(s.timer || { durationSec: 300, autoReveal: true }),
+      ...(s.timer || { durationSec: 300, autoReveal: false }),
       endAt: null,
       updatedAt: now,
       by: clientId,
     };
   });
   updateTimerUI();
-  showToast('Timer cleared');
+  showToast('Timer ended');
 });
 
 // Ready button

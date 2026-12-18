@@ -157,25 +157,23 @@
               </button>
               <div id="timer-popover" class="timer-popover hidden" role="dialog" aria-label="Timer settings">
                 <div class="timer-popover-title">Retro timer</div>
-                <div class="timer-presets">
-                  <button type="button" class="timer-preset" data-minutes="5">5m</button>
-                  <button type="button" class="timer-preset" data-minutes="10">10m</button>
-                  <button type="button" class="timer-preset" data-minutes="15">15m</button>
+                <div id="timer-setup-controls" class="timer-setup-controls">
+                  <div class="timer-presets">
+                    <button type="button" class="timer-preset" data-minutes="5">5m</button>
+                    <button type="button" class="timer-preset" data-minutes="10">10m</button>
+                    <button type="button" class="timer-preset" data-minutes="15">15m</button>
+                  </div>
+                  <label class="timer-field">
+                    <span>Minutes</span>
+                    <input id="timer-minutes" class="timer-num-input" type="number" min="1" max="60" value="5" />
+                  </label>
+                  <div class="timer-actions">
+                    <button id="btn-timer-start" class="btn btn-primary btn-add" type="button">Start</button>
+                  </div>
                 </div>
-                <label class="timer-field">
-                  <span>Minutes</span>
-                  <input id="timer-minutes" class="timer-num-input" type="number" min="1" max="60" value="5" />
-                </label>
-                <label class="m3-switch-row">
-                  <span>Auto-reveal cards when timer expires</span>
-                  <span class="m3-switch">
-                    <input id="timer-auto-reveal" type="checkbox" checked />
-                    <span class="m3-switch-track"></span>
-                  </span>
-                </label>
-                <div class="timer-actions">
-                  <button id="btn-timer-start" class="btn btn-primary btn-add" type="button">Start</button>
-                  <button id="btn-timer-stop" class="btn btn-ghost btn-add hidden" type="button">Stop</button>
+                <div id="timer-running-controls" class="timer-running-controls hidden">
+                  <button id="btn-timer-add-1m" class="btn btn-tonal btn-add" type="button">+1m</button>
+                  <button id="btn-timer-stop" class="btn btn-ghost btn-danger-ghost btn-add" type="button">End timer</button>
                 </div>
               </div>
             </div>
